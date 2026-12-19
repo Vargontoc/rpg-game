@@ -1,26 +1,26 @@
-default_permissions = "desarrollador-core-game"
+default_permissions = "desarrollador-game-core"
 
-[permissions."desarrollador-core-game"]
-description = "Desarrollador del módulo core-game: lectura del proyecto y escritura en src/core-game/, tests/core-game-tests/, specs/, y registros de docs/sprints, docs/changes y docs/validation de core-game (solo la sección permitida: lo exige el prompt); sin red."
+[permissions."desarrollador-game-core"]
+description = "Desarrollador del módulo game-core: lectura del proyecto y escritura en src/game-core/, tests/game-core-tests/, specs/, y registros de docs/sprints, docs/changes y docs/validation de game-core (solo la sección permitida: lo exige el prompt); sin red."
 extends = ":workspace"
 
-[permissions."desarrollador-core-game".filesystem]
+[permissions."desarrollador-game-core".filesystem]
 glob_scan_max_depth = 3
 "~/.nuget" = "read"
 "~/.config/git" = "read"
 "~/.gitconfig" = "read"
 
-[permissions."desarrollador-core-game".filesystem.":workspace_roots"]
+[permissions."desarrollador-game-core".filesystem.":workspace_roots"]
 "." = "read"
-"src/core-game" = "write"
-"tests/core-game-tests" = "write"
+"src/game-core" = "write"
+"tests/game-core-tests" = "write"
 "specs/*/tasks.md" = "write"
-"specs/*/core-game/example.md" = "write"
-"docs/sprints/core-game" = "write"
-"docs/changes/fixes/core-game" = "write"
-"docs/changes/improvements/core-game" = "write"
-"docs/validation/*/core-game.md" = "write"
+"specs/*/game-core/example.md" = "write"
+"docs/sprints/game-core" = "write"
+"docs/changes/fixes/game-core" = "write"
+"docs/changes/improvements/game-core" = "write"
+"docs/validation/*/game-core.md" = "write"
 "**/*.env" = "deny"
 
-[permissions."desarrollador-core-game".network]
+[permissions."desarrollador-game-core".network]
 enabled = false
