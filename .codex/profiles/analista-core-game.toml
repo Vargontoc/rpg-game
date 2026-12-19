@@ -1,14 +1,14 @@
-default_permissions = "analista-core-game"
+default_permissions = "analista-game-core"
 
-[permissions."analista-core-game"]
-description = "Analista del módulo core-game: lectura del proyecto y escritura solo en docs/sprints/core-game/ y documentos de cambio de core-game."
+[permissions."analista-game-core"]
+description = "Analista del módulo game-core: lectura del proyecto y escritura solo en docs/sprints/game-core/ y documentos de cambio de game-core."
 extends = ":read-only"
 
-[permissions."analista-core-game".filesystem]
+[permissions."analista-game-core".filesystem]
 glob_scan_max_depth = 3
 
-[permissions."analista-core-game".filesystem.":workspace_roots"]
-"docs/sprints/core-game" = "write"
-"docs/changes/fixes/core-game" = "write"
-"docs/changes/improvements/core-game" = "write"
+[permissions."analista-game-core".filesystem.":workspace_roots"]
+"docs/sprints/game-core" = "write"
+"docs/changes/fixes/game-core" = "write"
+"docs/changes/improvements/game-core" = "write"
 "**/*.env" = "deny"

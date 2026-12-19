@@ -144,7 +144,7 @@ Ningún agente hace commit, push, pull, checkout, merge, rebase ni stash: los ha
 
 ## Particularidades de este proyecto
 
-- Stack: núcleo del RPG agnóstico de motor en C# (.NET), con puente hacia Unity como motor de render. `core-game` no referencia `UnityEngine` ni proyectos de Unity.
+- Stack: núcleo del RPG agnóstico de motor en C# (.NET), con puente hacia Unity como motor de render. `game-core` no referencia `UnityEngine` ni proyectos de Unity.
 - Usa la CLI de .NET (`dotnet build`, `dotnet test --filter ...`; suite completa `dotnet test`) y ficheros `.sln`/`.csproj`; no hay Maven ni `pom.xml`.
 - Pruebas unitarias con el framework que declare el proyecto (xUnit, NUnit o MSTest); un tipo público por fichero, nullable según el `.csproj` y nombres idiomáticos de C#.
 - Seguir el patron SOLID lo mas acotado posible pero sobre todo patron (KISS, Keep It Simple, Stupid)  y YAGNI (You Aren´t Gonna Need It). Buenas practicas pero que el codigo sea sencillo para los ejemplos que va leer el documentador. 

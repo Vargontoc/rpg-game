@@ -6,6 +6,8 @@ Actualizado: <!-- Fecha de actualización -->
 
 ## Módulos
 
+### core
+
 <!-- id | ruta | responsabilidad (máx. 12 palabras) | depende de (ids separados por coma, o -) -->
 
 ## Contratos
