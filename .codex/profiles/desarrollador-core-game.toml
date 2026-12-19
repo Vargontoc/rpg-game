@@ -1,0 +1,26 @@
+default_permissions = "desarrollador-core-game"
+
+[permissions."desarrollador-core-game"]
+description = "Desarrollador del módulo core-game: lectura del proyecto y escritura en src/core-game/, tests/core-game-tests/, specs/, y registros de docs/sprints, docs/changes y docs/validation de core-game (solo la sección permitida: lo exige el prompt); sin red."
+extends = ":workspace"
+
+[permissions."desarrollador-core-game".filesystem]
+glob_scan_max_depth = 3
+"~/.nuget" = "read"
+"~/.config/git" = "read"
+"~/.gitconfig" = "read"
+
+[permissions."desarrollador-core-game".filesystem.":workspace_roots"]
+"." = "read"
+"src/core-game" = "write"
+"tests/core-game-tests" = "write"
+"specs/*/tasks.md" = "write"
+"specs/*/core-game/example.md" = "write"
+"docs/sprints/core-game" = "write"
+"docs/changes/fixes/core-game" = "write"
+"docs/changes/improvements/core-game" = "write"
+"docs/validation/*/core-game.md" = "write"
+"**/*.env" = "deny"
+
+[permissions."desarrollador-core-game".network]
+enabled = false
