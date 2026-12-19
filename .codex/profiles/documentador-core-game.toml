@@ -1,0 +1,16 @@
+default_permissions = "documentador-core-game"
+
+[permissions."documentador-core-game"]
+description = "Documentador del módulo core-game: lectura del proyecto y escritura en contratos, guía, .sdd/architecture.md, specs/ y README.md según su rol; sin red."
+extends = ":read-only"
+
+[permissions."documentador-core-game".filesystem]
+glob_scan_max_depth = 3
+
+[permissions."documentador-core-game".filesystem.":workspace_roots"]
+"docs/contracts/*/core-game" = "write"
+"docs/guide/core-game" = "write"
+".sdd/architecture.md" = "write"
+"specs/*/tasks.md" = "write"
+"README.md" = "write"
+"**/*.env" = "deny"
