@@ -1,0 +1,67 @@
+# ===== .NET / MSBuild =====
+bin/
+obj/
+artifacts/
+publish/
+TestResults/
+BenchmarkDotNet.Artifacts/
+
+# NuGet
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+
+# Cobertura y diagnóstico
+coverage/
+coverage*.xml
+coverage*.json
+coverage*.info
+lcov.info
+*.coverage
+*.coveragexml
+*.coverage.*
+*.trx
+*.dmp
+*.gcdump
+*.nettrace
+*.trace
+
+# ===== IDE / editores =====
+.vs/
+.idea/
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.userprefs
+*.csproj.user
+*.sln.docstates
+*.sln.ide/
+_ReSharper*/
+*.DotSettings.user
+# .vscode/  # opcional: no lo ignores si compartes configuración del equipo
+
+# ===== Temporales / logs =====
+*.log
+*.tmp
+*.swp
+
+# ===== Secretos =====
+.env
+.env.*
+*.env
+
+# ===== Unity (cuando exista unity/Exo.Unity/) =====
+unity/Exo.Unity/[Ll]ibrary/
+unity/Exo.Unity/[Tt]emp/
+unity/Exo.Unity/[Oo]bj/
+unity/Exo.Unity/[Bb]uild/
+unity/Exo.Unity/[Bb]uilds/
+unity/Exo.Unity/[Ll]ogs/
+unity/Exo.Unity/[Uu]ser[Ss]ettings/
+unity/Exo.Unity/MemoryCaptures/
+unity/Exo.Unity/Recordings/
+# Solo los .csproj/.sln generados por Unity en su raíz; los del repo se versionan
+unity/Exo.Unity/*.csproj
+unity/Exo.Unity/*.sln
