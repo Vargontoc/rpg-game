@@ -1,18 +1,40 @@
+using System.Diagnostics;
 using System.Globalization;
 using GameCore;
 using GameCore.Mathematics;
+using Microsoft.Win32.SafeHandles;
 
 namespace GameConsole
 {
     public class Program
     {
         private const float DetectionRadius = 3f;
+        private static float Speed = 5f;
 
         public static void Main(string[] args)
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
+
+            GameLoop loop = new();
             GameObject player = new("player");
+            loop.Run(gameTime => {
+                if(gameTime.ElapsedTime >= 3.0)
+                {
+                    loop.Stop();
+                }
+            }, fixedDeltaTime => {
+                player.Transform.Translate(Vector3.Forward * Speed * (float)fixedDeltaTime);
+            });
+
+
+
+            ShowPosition(player);
+
+        }
+
+        private static void SimulatePositions(GameObject player)
+        {
             GameObject rock = new("rock", true, new Vector3(3, 0, 4));
             GameObject tree = new("tree", true, new Vector3(-4, 0, 2));
             GameObject crystal = new("crystal", true, new Vector3(6, 0, 2));
