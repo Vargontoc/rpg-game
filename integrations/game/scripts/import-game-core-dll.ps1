@@ -8,7 +8,7 @@
     detecte como plugin gestionado y pueda usarse desde los scripts del juego.
 
 .PARAMETER UnityProjectPath
-    Ruta del proyecto de Unity. Por defecto: unity/Exo.Unity en la raiz del repo.
+    Ruta del proyecto de Unity. Por defecto: integrations/unity/game en la raiz del repo.
 
 .PARAMETER Configuration
     Configuracion de compilacion: Debug o Release. Por defecto: Release.
