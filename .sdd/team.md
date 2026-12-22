@@ -11,7 +11,7 @@
 - bridge-game | bridge | src/bridge-game/* tests/bridge-game-tests/*
 - ai-agent-game | ai | src/ai-agent-game/* tests/ai-agent-game-tests/*
 - dev-kit-game | dev | src/dev-kit/* tests/dev-kit-tests/*
-- unity-integration | unity | unity/*
+- unity-integration | unity | integrations/game/*
 
 ## Opciones
 

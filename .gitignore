@@ -52,16 +52,55 @@ _ReSharper*/
 .env.*
 *.env
 
-# ===== Unity (cuando exista unity/Exo.Unity/) =====
-unity/Exo.Unity/[Ll]ibrary/
-unity/Exo.Unity/[Tt]emp/
-unity/Exo.Unity/[Oo]bj/
-unity/Exo.Unity/[Bb]uild/
-unity/Exo.Unity/[Bb]uilds/
-unity/Exo.Unity/[Ll]ogs/
-unity/Exo.Unity/[Uu]ser[Ss]ettings/
-unity/Exo.Unity/MemoryCaptures/
-unity/Exo.Unity/Recordings/
-# Solo los .csproj/.sln generados por Unity en su raíz; los del repo se versionan
-unity/Exo.Unity/*.csproj
-unity/Exo.Unity/*.sln
+# ===== Unity (cuando exista integrations/unity/game/) =====
+# Carpetas generadas por Unity
+integrations/unity/game/[Ll]ibrary/
+integrations/unity/game/[Tt]emp/
+integrations/unity/game/[Oo]bj/
+integrations/unity/game/[Bb]uild/
+integrations/unity/game/[Bb]uilds/
+integrations/unity/game/[Ll]ogs/
+integrations/unity/game/[Uu]ser[Ss]ettings/
+integrations/unity/game/MemoryCaptures/
+integrations/unity/game/Recordings/
+integrations/unity/game/.utmp/
+integrations/unity/game/.gradle/
+integrations/unity/game/.consulo/
+
+# Proyectos/archivos de IDE generados por Unity
+# (los .csproj/.sln del repo se versionan; estos son solo los de Unity)
+integrations/unity/game/*.csproj
+integrations/unity/game/*.unityproj
+integrations/unity/game/*.sln
+integrations/unity/game/*.suo
+integrations/unity/game/*.user
+integrations/unity/game/*.csproj.user
+integrations/unity/game/*.userprefs
+integrations/unity/game/*.pidb
+integrations/unity/game/*.booproj
+integrations/unity/game/*.svd
+integrations/unity/game/*.opendb
+integrations/unity/game/*.VC.db
+integrations/unity/game/*.pidb.meta
+integrations/unity/game/*.pdb.meta
+integrations/unity/game/*.mdb.meta
+integrations/unity/game/.vs/
+integrations/unity/game/.idea/
+
+# Logs, diagnosticos y paquetes generados
+integrations/unity/game/sysinfo.txt
+integrations/unity/game/crashlytics-build.properties
+integrations/unity/game/*.log
+integrations/unity/game/*.tmp
+integrations/unity/game/*.unitypackage
+integrations/unity/game/*.apk
+integrations/unity/game/*.aab
+integrations/unity/game/*.app
+integrations/unity/game/*.ipa
+
+# DLL de GameCore copiada automaticamente por el script de integracion
+# (se regenera con integrations/game/scripts/import-game-core-dll.ps1)
+integrations/unity/game/Assets/Plugins/GameCore/GameCore.dll
+integrations/unity/game/Assets/Plugins/GameCore/GameCore.dll.meta
+
+# Nota: los archivos .meta del resto de Assets SI deben versionarse.
