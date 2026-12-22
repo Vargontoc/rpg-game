@@ -97,7 +97,8 @@ integrations/unity/game/*.apk
 integrations/unity/game/*.aab
 integrations/unity/game/*.app
 integrations/unity/game/*.ipa
-
+integrations/unity/game/Assets/**/*.cs.meta
+integrations/unity/game/Assets/**/*.meta
 # DLL de GameCore copiada automaticamente por el script de integracion
 # (se regenera con integrations/game/scripts/import-game-core-dll.ps1)
 integrations/unity/game/Assets/Plugins/GameCore/GameCore.dll
