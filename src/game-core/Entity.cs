@@ -4,14 +4,14 @@ using GameCore.Spatial;
 
 namespace GameCore
 {
-    public class GameObject
+    public class Entity
     {
-        public Transform Transform { get; } = new Transform();
+        public SpatialTransform Transform { get; } = new SpatialTransform();
         public string Name { get; private set; }
         public Guid Id { get; } = Guid.NewGuid();
         public bool Active { get; set; }
 
-        public GameObject(string name, bool active = true, Vector3 position = default)
+        public Entity(string name, bool active = true, Vector3 position = default)
         {
             Name = name;
             Active = active;
@@ -20,7 +20,7 @@ namespace GameCore
 
 
 
-        public override bool Equals(object obj) => obj is GameObject go && go.Id == Id;
+        public override bool Equals(object obj) => obj is Entity go && go.Id == Id;
         public override int GetHashCode() => Id.GetHashCode();
     
     }

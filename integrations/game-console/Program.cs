@@ -17,7 +17,7 @@ namespace GameConsole
 
 
             GameLoop loop = new();
-            GameObject player = new("player");
+            Entity player = new("player");
             loop.Run(gameTime => {
                 if(gameTime.ElapsedTime >= 3.0)
                 {
@@ -33,13 +33,13 @@ namespace GameConsole
 
         }
 
-        private static void SimulatePositions(GameObject player)
+        private static void SimulatePositions(Entity player)
         {
-            GameObject rock = new("rock", true, new Vector3(3, 0, 4));
-            GameObject tree = new("tree", true, new Vector3(-4, 0, 2));
-            GameObject crystal = new("crystal", true, new Vector3(6, 0, 2));
+            Entity rock = new("rock", true, new Vector3(3, 0, 4));
+            Entity tree = new("tree", true, new Vector3(-4, 0, 2));
+            Entity crystal = new("crystal", true, new Vector3(6, 0, 2));
 
-            GameObject[] resources = { rock, tree, crystal };
+            Entity[] resources = { rock, tree, crystal };
 
             Console.WriteLine("=== Posiciones iniciales ===");
             ShowPosition(player);
@@ -76,7 +76,7 @@ namespace GameConsole
             }
         }
 
-        private static void ShowPosition(GameObject gameObject)
+        private static void ShowPosition(Entity gameObject)
         {
             Vector3 position = gameObject.Transform.Position;
             Console.WriteLine($"  {gameObject.Name}: ({position.X}, {position.Y}, {position.Z})");

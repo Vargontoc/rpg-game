@@ -10,8 +10,8 @@ namespace GameCoreTests
         [Fact]
         public void Check_GameObjects()
         {
-            GameObject g1 = new("g1");
-            GameObject g2 = new("g2");
+            Entity g1 = new("g1");
+            Entity g2 = new("g2");
 
             Assert.NotEqual(g1.Id, g2.Id);
             Assert.True(g1.Active);
@@ -35,7 +35,7 @@ namespace GameCoreTests
         [Fact]
         public void GameObject_Identity_ShouldRemainStable()
         {
-            GameObject g = new("g");
+            Entity g = new("g");
             Guid id = g.Id;
 
             Assert.Equal(id, g.Id);
@@ -44,7 +44,7 @@ namespace GameCoreTests
         [Fact]
         public void GameObject_ShouldBeEqualToItself()
         {
-            GameObject g = new("g");
+            Entity g = new("g");
             Assert.Equal(g, g);
         }
 
