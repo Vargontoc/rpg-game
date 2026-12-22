@@ -1,5 +1,5 @@
 using System;
-using GameCore;
+using GameCore.Entities;
 using GameCore.Mathematics;
 using Xunit;
 
