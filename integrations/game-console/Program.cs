@@ -1,8 +1,10 @@
-using System.Diagnostics;
 using System.Globalization;
 using GameCore;
+using GameCore.Components;
+using GameCore.Entities;
+using GameCore.Map;
 using GameCore.Mathematics;
-using Microsoft.Win32.SafeHandles;
+using GameCore.Systems;
 
 namespace GameConsole
 {
@@ -16,21 +18,26 @@ namespace GameConsole
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
 
-            GameLoop loop = new();
-            Entity player = new("player");
-            loop.Run(gameTime => {
-                if(gameTime.ElapsedTime >= 3.0)
-                {
-                    loop.Stop();
-                }
-            }, fixedDeltaTime => {
-                player.Transform.Translate(Vector3.Forward * Speed * (float)fixedDeltaTime);
-            });
+            SimulationHunger();
 
+        }
 
+        private static void SimulationHunger()
+        {
+            World world = new();
+            Simulation simulation = new(world);
 
-            ShowPosition(player);
+            simulation.AddSystem(new HungerSystem());
+            Entity criatura = new("criatura");
+            HungerComponent h = new(100f, 5f);
+            criatura.AddComponent(h);
+            world.AddEntity(criatura);
 
+            for(int i = 0; i < 25; i++)
+            {
+                simulation.Update(1.0);
+                Console.WriteLine($"Time {i}s | Satiety: {h.Satiety:F2}");
+            }
         }
 
         private static void SimulatePositions(Entity player)

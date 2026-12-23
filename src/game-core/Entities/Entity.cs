@@ -44,6 +44,7 @@ namespace GameCore.Entities
 
         public bool IsAlreadyRegistered<T>(T component) where T : Component
         {
+            
             if(ComponentMap.ContainsKey(component.GetType()))
             {
                 var list = ComponentMap[component.GetType()];
@@ -51,10 +52,16 @@ namespace GameCore.Entities
             }
             return false;
         }
-        public bool HasAnyComponent<T>() where T : Component => ComponentCount<T>() > 0;
-        public int ComponentCount<T>() where T : Component => GetComponents<T>()?.Count ?? 0;
+
+        public bool HasAnyComponent<T>() where T : Component =>
+            ComponentMap.TryGetValue(typeof(T), out var components) && components.Count > 0;
+
+        public int ComponentCount<T>() where T : Component =>
+            ComponentMap.TryGetValue(typeof(T), out var components) ? components.Count : 0;
+            
         public void RemoveComponent<T>(T component) where T : Component
         {
+            if(component == null || (component.Owner != null && component.Owner != this)) return;
             
             if(ComponentMap.ContainsKey(component.GetType()))
                 ComponentMap[component.GetType()] .Remove(component);
