@@ -72,6 +72,7 @@ integrations/unity/game/.consulo/
 integrations/unity/game/*.csproj
 integrations/unity/game/*.unityproj
 integrations/unity/game/*.sln
+integrations/unity/game/*.slnx
 integrations/unity/game/*.suo
 integrations/unity/game/*.user
 integrations/unity/game/*.csproj.user
@@ -97,11 +98,9 @@ integrations/unity/game/*.apk
 integrations/unity/game/*.aab
 integrations/unity/game/*.app
 integrations/unity/game/*.ipa
-integrations/unity/game/Assets/**/*.cs.meta
-integrations/unity/game/Assets/**/*.meta
 # DLL de GameCore copiada automaticamente por el script de integracion
 # (se regenera con integrations/game/scripts/import-game-core-dll.ps1)
 integrations/unity/game/Assets/Plugins/GameCore/GameCore.dll
-integrations/unity/game/Assets/Plugins/GameCore/GameCore.dll.meta
 
-# Nota: los archivos .meta del resto de Assets SI deben versionarse.
+# Nota: los archivos .meta de Assets SI deben versionarse (incluido GameCore.dll.meta).
+# Conservan los GUID que referencian escenas, prefabs y scripts.

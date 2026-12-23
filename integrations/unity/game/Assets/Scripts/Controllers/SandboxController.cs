@@ -1,5 +1,8 @@
 using GameCore.Components;
 using GameCore.Entities;
+using GameCore.HUD;
+using GameCore.Map;
+using GameCore.Systems;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,8 +11,15 @@ public class SandboxController : MonoBehaviour
     [SerializeField] private EntityView playerView;
     [SerializeField] private EntityView creatureView;
     [SerializeField] private EntityView resourceView;
-
     [SerializeField] private PlayerInput input;
+
+    [SerializeField] private SimulationHUD hud;
+
+
+    [SerializeField] private EntityView creaturePrefab;
+    [SerializeField] private int creatureCount = 50;
+    [SerializeField] private int columns = 10;
+    [SerializeField] private float spacing = 2f;
 
     private Entity _player;
     private MovementComponent _playerMovement = new(5f);
@@ -18,9 +28,17 @@ public class SandboxController : MonoBehaviour
     private Entity _resource;
     private InputAction _moveaction;
 
+    private World _world = new();
+    private Simulation _simulation;
 
     private void Start()
     {
+        _world = new();
+        _simulation = new(_world);
+        _simulation.AddSystem(new HungerSystem());
+
+
+
         _player = new Entity("player");
         _player.AddComponent(new HealthComponent(100));
         _player.AddComponent(_playerMovement);
@@ -40,6 +58,37 @@ public class SandboxController : MonoBehaviour
 
         _moveaction = input.actions["Player/Move"];
         _moveaction.Enable();
+
+
+        _world.AddEntity(_player);
+        _world.AddEntity(_creature);
+        _world.AddEntity(_resource);
+
+        SpawnCreatures();
+        if (hud != null)
+        {
+            hud.Bind(_world);
+        }
+    }
+
+
+    private void SpawnCreatures()
+    {
+        if(creaturePrefab == null || columns <= 0) return;
+
+        for(int i = 0; i < creatureCount; i++)
+        {
+            var entity = new Entity("creature_" + i);
+            entity.AddComponent(new HungerComponent(100f, UnityEngine.Random.Range(1f, 5f)));
+
+            int column = i % columns;
+            int row = i / columns;
+            entity.Transform.Position = new GameCore.Mathematics.Vector3(column * spacing, 0, row * spacing);
+
+            _world.AddEntity(entity);
+            var instance = Instantiate(creaturePrefab);
+            instance.Bind(entity);
+        }
     }
 
     private void OnDestroy()
@@ -68,6 +117,7 @@ public class SandboxController : MonoBehaviour
         {
             _playerMovement.Move(new GameCore.Mathematics.Vector3(move.x, 0, move.y), Time.deltaTime);
         }
+        _simulation.Update(Time.deltaTime);
 
 
     }
