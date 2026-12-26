@@ -19,5 +19,16 @@ namespace GameCore.Components
             
             Owner.Transform.Translate(direction.Normalized * (float)(Speed * delta));
         }
+        /// <summary>
+        /// Calculates displacement for given direction and delta no modify owner position
+        /// </summary>
+        /// <param name="direction">Move direction</param>
+        /// <param name="delta">Time step</param>
+        /// <returns>Displacement vector</returns>
+
+        public Vector3 CalculateDisplacement(Vector3 direction, double delta)
+        {
+            return direction.Normalized * (float)(Speed * delta);
+        }
     }
 }
