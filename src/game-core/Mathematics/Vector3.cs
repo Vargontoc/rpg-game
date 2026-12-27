@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 namespace GameCore.Mathematics
 {
@@ -87,6 +88,13 @@ namespace GameCore.Mathematics
             a.z * b.x - a.x * b.z,
             a.x * b.y - a.y * b.x
         );
+
+        public static Vector3 Rotate(Vector3 vector, Quaternion rotation)
+        {
+            var src = new System.Numerics.Vector3(vector.x, vector.y, vector.z);
+            var result = System.Numerics.Vector3.Transform(src, rotation);
+            return new Vector3(result.X, result.Y, result.Z);
+        }
 
 
         public bool Equals(Vector3 other)

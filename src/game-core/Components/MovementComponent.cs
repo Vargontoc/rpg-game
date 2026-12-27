@@ -28,6 +28,10 @@ namespace GameCore.Components
 
         public Vector3 CalculateDisplacement(Vector3 direction, double delta)
         {
+            if(!float.IsFinite((float)delta) || delta < 0) throw new ArgumentException("Delta must be positive");
+            if(Owner == null)
+                throw new InvalidOperationException("Owner is not set");
+                
             return direction.Normalized * (float)(Speed * delta);
         }
     }

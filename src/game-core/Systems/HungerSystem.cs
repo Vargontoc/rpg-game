@@ -12,7 +12,8 @@ namespace GameCore.Systems
                 {
                     var h = e.GetComponents<HungerComponent>();
                     foreach(var c in h)
-                        c.ConsumeSatiety(deltaTime);
+                        if(c.Enabled)
+                            c.ConsumeSatiety(deltaTime);
                 }
         }
     }

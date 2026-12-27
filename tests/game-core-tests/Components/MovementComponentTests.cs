@@ -24,7 +24,9 @@ namespace GameCore.Tests.Components
             float expectedY,
             float expectedZ)
         {
+            var entity = new Entity("mover");
             var movement = new MovementComponent(Speed);
+            entity.AddComponent(movement);
             var expected = new Vector3(expectedX, expectedY, expectedZ);
 
             var actual = movement.CalculateDisplacement(
