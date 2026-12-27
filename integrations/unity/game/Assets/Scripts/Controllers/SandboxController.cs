@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Game.Views;
 using GameCore.Components;
 using GameCore.Entities;
 using GameCore.HUD;
@@ -23,9 +25,24 @@ public class SandboxController : MonoBehaviour
 
     [SerializeField] private CharacterController playerController;
 
+    [Header("Percepción")]
+    [SerializeField] private EntityView wolfView;
+    [SerializeField] private float eyeDetectionRadius = 15f;
+    [SerializeField] private float eyeFieldOfView = 90f;
+
+    private sealed class EyeBinding
+    {
+        public Entity Entity;
+        public Transform Parent;
+        public UnityEngine.Vector3 LocalPosition;
+        public UnityEngine.Quaternion LocalRotation;
+    }
+
+    private readonly List<EyeBinding> _eyeBindings = new();
+
     private Entity _player;
     private MovementComponent _playerMovement = new(5f);
-    private HealthComponent  _creatureHealth = new(100);
+    private HealthComponent _creatureHealth = new(100);
     private Entity _creature;
     private Entity _resource;
     private InputAction _moveaction;
@@ -38,47 +55,161 @@ public class SandboxController : MonoBehaviour
         _world = new();
         _simulation = new(_world);
         _simulation.AddSystem(new HungerSystem());
+        _simulation.AddSystem(new PerceptionSystem());
 
+        ResolveWolfView();
 
-
-        _player = new Entity("player");
+        _player = new Entity("player", true, ToCore(playerView.transform.position));
+        _player.Transform.Rotation = ToCoreRotation(playerView.transform.rotation);
         _player.AddComponent(new HealthComponent(100));
         _player.AddComponent(_playerMovement);
+        playerView.Bind(_player);
 
-        _creature = new Entity("creature");
+        _creature = new Entity(
+            "wolf",
+            true,
+            wolfView != null ? ToCore(wolfView.transform.position) : GameCore.Mathematics.Vector3.Zero);
         _creature.AddComponent(_creatureHealth);
         _creature.AddComponent(new MovementComponent(2f));
+        _creature.AddComponent(new HungerComponent(100f, 1f));
 
-        _resource = new Entity("Arbol");
-        _resource.AddComponent(new ResourceComponent("wood",50));
-        _resource.AddComponent(new ResourceComponent("fruta",10));
+        var creatureViewToBind = wolfView != null ? wolfView : creatureView;
+        if (creatureViewToBind != null)
+        {
+            _creature.Transform.Position = ToCore(creatureViewToBind.transform.position);
+            _creature.Transform.Rotation = ToCoreRotation(creatureViewToBind.transform.rotation);
+            _creature.Transform.Scale = ToCore(creatureViewToBind.transform.localScale);
+            creatureViewToBind.Bind(_creature);
+        }
 
-        _resource.Transform.Position = new GameCore.Mathematics.Vector3(0, 0, 20);
-        playerView.Bind(_player);
-        creatureView.Bind(_creature);
-        resourceView.Bind(_resource);
+        if (resourceView != null)
+        {
+            _resource = new Entity("Arbol", true, new GameCore.Mathematics.Vector3(0, 0, 20));
+            _resource.AddComponent(new ResourceComponent("wood", 50));
+            _resource.AddComponent(new ResourceComponent("fruta", 10));
+            resourceView.Bind(_resource);
+        }
 
         _moveaction = input.actions["Player/Move"];
         _moveaction.Enable();
 
-
         _world.AddEntity(_player);
         _world.AddEntity(_creature);
-        _world.AddEntity(_resource);
+        if (_resource != null)
+        {
+            _world.AddEntity(_resource);
+        }
 
-       // SpawnCreatures();
+        BindEyes();
+
+        // SpawnCreatures();
         if (hud != null)
         {
             hud.Bind(_world);
         }
     }
 
+    private void ResolveWolfView()
+    {
+        if (wolfView == null)
+        {
+            var wolfObject = GameObject.Find("Wolf");
+            if (wolfObject != null)
+            {
+                wolfView = wolfObject.GetComponent<EntityView>();
+            }
+        }
+
+        if (wolfView != null)
+        {
+            return;
+        }
+
+        var perceptionViews = FindObjectsByType<PerceptionView>(FindObjectsInactive.Exclude);
+        if (perceptionViews.Length > 0 && perceptionViews[0].transform.parent != null)
+        {
+            wolfView = perceptionViews[0].transform.parent.GetComponent<EntityView>();
+        }
+    }
+
+    private void BindEyes()
+    {
+        var perceptionViews = FindObjectsByType<PerceptionView>(FindObjectsInactive.Exclude);
+
+        foreach (var perceptionView in perceptionViews)
+        {
+            var view = perceptionView.GetComponent<EntityView>();
+            if (view == null)
+            {
+                continue;
+            }
+
+            perceptionView.SetTarget(playerView);
+
+            var eye = new Entity(view.name);
+            eye.AddComponent(new PerceptionComponent(eyeDetectionRadius, eyeFieldOfView));
+            eye.Transform.Position = ToCore(view.transform.position);
+            eye.Transform.Rotation = ToCoreRotation(view.transform.rotation);
+            eye.Transform.Scale = ToCore(view.transform.localScale);
+
+            var binding = new EyeBinding
+            {
+                Entity = eye,
+                Parent = view.transform.parent,
+                LocalPosition = view.transform.localPosition,
+                LocalRotation = view.transform.localRotation,
+            };
+
+            view.Bind(eye);
+            _world.AddEntity(eye);
+            _eyeBindings.Add(binding);
+        }
+    }
+
+    private static GameCore.Mathematics.Vector3 ToCore(UnityEngine.Vector3 value)
+    {
+        return new GameCore.Mathematics.Vector3(value.x, value.y, value.z);
+    }
+
+    private static System.Numerics.Quaternion ToCoreRotation(UnityEngine.Quaternion value)
+    {
+        return new System.Numerics.Quaternion(value.x, value.y, value.z, value.w);
+    }
+
+    private void SyncEyesFromUnity()
+    {
+        for (int i = 0; i < _eyeBindings.Count; i++)
+        {
+            var binding = _eyeBindings[i];
+            if (binding.Entity == null)
+            {
+                continue;
+            }
+
+            UnityEngine.Vector3 worldPosition;
+            UnityEngine.Quaternion worldRotation;
+
+            if (binding.Parent != null)
+            {
+                worldPosition = binding.Parent.TransformPoint(binding.LocalPosition);
+                worldRotation = binding.Parent.rotation * binding.LocalRotation;
+            }
+            else
+            {
+                worldPosition = binding.LocalPosition;
+                worldRotation = binding.LocalRotation;
+            }
+
+            binding.Entity.Transform.Position = ToCore(worldPosition);
+            binding.Entity.Transform.Rotation = ToCoreRotation(worldRotation);
+        }
+    }
 
     private void SpawnCreatures()
     {
-        if(creaturePrefab == null || columns <= 0) return;
+        if (creaturePrefab == null || columns <= 0) return;
 
-        for(int i = 0; i < creatureCount; i++)
+        for (int i = 0; i < creatureCount; i++)
         {
             var entity = new Entity("creature_" + i);
             entity.AddComponent(new HungerComponent(100f, UnityEngine.Random.Range(1f, 5f)));
@@ -100,38 +231,52 @@ public class SandboxController : MonoBehaviour
 
     private void Update()
     {
-        if(Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (Keyboard.current != null)
         {
-            _creatureHealth.TakeDamage(10);
+            if (Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
+                _creatureHealth.TakeDamage(10);
+            }
+
+            if (Keyboard.current.lKey.wasPressedThisFrame && _resource != null)
+            {
+                _resource.GetComponents<ResourceComponent>()[0].Collect(5);
+            }
+
+            if (Keyboard.current.kKey.wasPressedThisFrame && _resource != null)
+            {
+                _resource.GetComponents<ResourceComponent>()[1].Collect(2);
+            }
         }
 
-        if(Keyboard.current.lKey.wasPressedThisFrame)
+        if (_moveaction != null)
         {
-            _resource.GetComponents<ResourceComponent>()[0].Collect(5);
+            Vector2 move = _moveaction.ReadValue<Vector2>();
+            if (move.sqrMagnitude > 0f)
+            {
+                var previous = playerController.transform.position;
+                var displacemente = _playerMovement.CalculateDisplacement(
+                    new GameCore.Mathematics.Vector3(move.x, 0, move.y),
+                    Time.deltaTime);
+                CollisionFlags flags = playerController.Move(new Vector3(displacemente.X, displacemente.Y, displacemente.Z));
+
+                var efectiveness = playerController.transform.position - previous;
+                playerView.SyncPositionToCore();
+
+                Debug.DrawRay(previous, new Vector3(displacemente.X, displacemente.Y, displacemente.Z), Color.red);
+                Debug.DrawRay(previous, efectiveness, Color.green);
+
+                Debug.Log($"flags={flags}, deseado={displacemente}, real={efectiveness}, " +
+                          $"player={playerController.transform.position}, core={_player.Transform.Position}");
+            }
         }
-        if(Keyboard.current.kKey.wasPressedThisFrame)
+
+        if (wolfView != null)
         {
-            _resource.GetComponents<ResourceComponent>()[1].Collect(2);
+            wolfView.SyncPositionToCore();
         }
-        
-        Vector2 move = _moveaction.ReadValue<Vector2>();
-        if(move.sqrMagnitude > 0f)
-        {
-            var previous = playerController.transform.position;
-            var displacemente = _playerMovement.CalculateDisplacement(new GameCore.Mathematics.Vector3(move.x, 0, move.y), Time.deltaTime);
-            CollisionFlags flags = playerController.Move(new Vector3(displacemente.X, displacemente.Y, displacemente.Z));
 
-            var efectiveness = playerController.transform.position - previous;
-            playerView.SyncPositionToCore();
-
-            Debug.DrawRay(previous, new Vector3(displacemente.X, displacemente.Y, displacemente.Z), Color.red);
-            Debug.DrawRay(previous, efectiveness, Color.green);
-
-            Debug.Log($"flags={flags}, deseado={displacemente}, real={efectiveness}, " +
-          $"player={playerController.transform.position}, core={_player.Transform.Position}");
-        }   
+        SyncEyesFromUnity();
         _simulation.Update(Time.deltaTime);
-
-
     }
 }

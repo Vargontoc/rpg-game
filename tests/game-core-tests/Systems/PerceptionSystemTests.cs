@@ -312,5 +312,49 @@ namespace GameCore.Tests.Systems
             Assert.IsNotType<HashSet<Guid>>(exposed);
             Assert.IsNotType<List<Guid>>(exposed);
         }
+
+        [Fact]
+        public void IsDetecting_ReturnsTrueOnlyForTrackedEntity()
+        {
+            var perception = new PerceptionComponent(5f, 90f);
+            var playerId = Guid.NewGuid();
+            var otherId = Guid.NewGuid();
+            perception.UpdateDetectedEntities(new[] { otherId });
+
+            Assert.False(perception.IsDetecting(playerId));
+            Assert.True(perception.IsDetecting(otherId));
+        }
+
+        [Fact]
+        public void Simulation_PerceptionHungerAndMovementSystems_WorkTogether()
+        {
+            var world = new World();
+            var simulation = new Simulation(world);
+            simulation.AddSystem(new HungerSystem());
+            simulation.AddSystem(new PerceptionSystem());
+
+            var observer = new Entity("observer", true, Vector3.Zero);
+            var perception = new PerceptionComponent(detectionRadius: 5f, fieldOfView: 90f);
+            observer.AddComponent(perception);
+
+            var target = new Entity("target", true, new Vector3(0f, 0f, 3f));
+            var hunger = new HungerComponent(100f, 5f);
+            var movement = new MovementComponent(5f);
+            target.AddComponent(hunger);
+            target.AddComponent(movement);
+
+            world.AddEntity(observer);
+            world.AddEntity(target);
+
+            simulation.Update(1d);
+            Assert.Contains(target.Id, perception.DetectedEntities);
+            Assert.Equal(95f, hunger.Satiety);
+
+            movement.Move(new Vector3(0f, 0f, -1f), 2d);
+            simulation.Update(1d);
+
+            Assert.Empty(perception.DetectedEntities);
+            Assert.Equal(90f, hunger.Satiety);
+        }
     }
 }
