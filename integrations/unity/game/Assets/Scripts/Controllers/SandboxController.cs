@@ -21,6 +21,8 @@ public class SandboxController : MonoBehaviour
     [SerializeField] private int columns = 10;
     [SerializeField] private float spacing = 2f;
 
+    [SerializeField] private CharacterController playerController;
+
     private Entity _player;
     private MovementComponent _playerMovement = new(5f);
     private HealthComponent  _creatureHealth = new(100);
@@ -64,7 +66,7 @@ public class SandboxController : MonoBehaviour
         _world.AddEntity(_creature);
         _world.AddEntity(_resource);
 
-        SpawnCreatures();
+       // SpawnCreatures();
         if (hud != null)
         {
             hud.Bind(_world);
@@ -115,8 +117,19 @@ public class SandboxController : MonoBehaviour
         Vector2 move = _moveaction.ReadValue<Vector2>();
         if(move.sqrMagnitude > 0f)
         {
-            _playerMovement.Move(new GameCore.Mathematics.Vector3(move.x, 0, move.y), Time.deltaTime);
-        }
+            var previous = playerController.transform.position;
+            var displacemente = _playerMovement.CalculateDisplacement(new GameCore.Mathematics.Vector3(move.x, 0, move.y), Time.deltaTime);
+            CollisionFlags flags = playerController.Move(new Vector3(displacemente.X, displacemente.Y, displacemente.Z));
+
+            var efectiveness = playerController.transform.position - previous;
+            playerView.SyncPositionToCore();
+
+            Debug.DrawRay(previous, new Vector3(displacemente.X, displacemente.Y, displacemente.Z), Color.red);
+            Debug.DrawRay(previous, efectiveness, Color.green);
+
+            Debug.Log($"flags={flags}, deseado={displacemente}, real={efectiveness}, " +
+          $"player={playerController.transform.position}, core={_player.Transform.Position}");
+        }   
         _simulation.Update(Time.deltaTime);
 
 
