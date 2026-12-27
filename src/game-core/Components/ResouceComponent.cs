@@ -9,6 +9,8 @@ namespace GameCore.Components
         public bool IsDepleted { get { return Quantity <= 0; } }
 
         public ResourceComponent(string type, int qty) {
+            if(qty < 0) throw new ArgumentException("Quantity must be non-negative");
+            if(string.IsNullOrEmpty(type)) throw new ArgumentException("Type must be non-empty");
             
             ResourceType = type;
             Quantity = qty;
@@ -17,6 +19,8 @@ namespace GameCore.Components
         public int Collect(int amt)
         {
             if(amt <= 0) throw new ArgumentException("Amount must be positive and non-zero");
+            if(IsDepleted)
+                return 0;
 
             int collected = Math.Min(amt, Quantity);
             Quantity -= collected;

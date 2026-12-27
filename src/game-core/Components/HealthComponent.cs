@@ -11,6 +11,7 @@ namespace GameCore.Components
         public HealthComponent(int maxHealth, int health)
         {
             if(maxHealth <= 0) throw new ArgumentException("MaxHealth must be positive");
+            if(health < 0) throw new ArgumentException("Health must be positive");
             if(health > maxHealth) throw new ArgumentException("Health cannot exceed MaxHealth");
             
             MaxHealth = maxHealth;
@@ -22,7 +23,7 @@ namespace GameCore.Components
         public void Heal(int amount) {
             if(amount < 0) throw new ArgumentException("Heal must be positive");
             if(IsAlive)
-                Health = Math.Min(Health + amount, MaxHealth); 
+                Health = (int)Math.Min((long)Health + amount, MaxHealth);
         }
 
         public void TakeDamage(int amount) {

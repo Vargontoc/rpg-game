@@ -42,6 +42,18 @@ namespace GameCore.Entities
                 : Array.Empty<T>();
         }
 
+        public IReadOnlyList<Component> GetComponents(Type componentType)
+        {
+            if (componentType == null)
+            {
+                throw new ArgumentNullException(nameof(componentType));
+            }
+
+            return ComponentMap.TryGetValue(componentType, out var components)
+                ? components
+                : Array.Empty<Component>();
+        }
+
         public bool IsAlreadyRegistered<T>(T component) where T : Component
         {
             

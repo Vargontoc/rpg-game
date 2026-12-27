@@ -9,6 +9,8 @@ namespace GameCore.Spatial
         public Quaternion Rotation { get; set; }
         public Vector3 Scale { get; set; }
 
+        public Vector3 Forward => Vector3.Rotate(Vector3.Forward, Rotation);
+
         public SpatialTransform() : this(Vector3.Zero, Quaternion.Identity, Vector3.One) {    }
 
         public SpatialTransform(Vector3 position, Quaternion rotation, Vector3 scale)

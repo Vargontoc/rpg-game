@@ -1,5 +1,8 @@
+using System;
 using GameCore.Mathematics;
 using Xunit;
+using Quaternion = System.Numerics.Quaternion;
+using NumericsVector3 = System.Numerics.Vector3;
 
 namespace GameCore.Tests.Mathematics
 {
@@ -96,6 +99,36 @@ namespace GameCore.Tests.Mathematics
         public void Cross_Zero_Right()
         {
             Assert.Equal(Vector3.Zero, Vector3.Cross(Vector3.Zero, Vector3.Right));
+        }
+
+        [Fact]
+        public void Rotate_Identity_PreservesVector()
+        {
+            var original = new Vector3(1, 2, 3);
+
+            var rotated = Vector3.Rotate(original, Quaternion.Identity);
+
+            Assert.True(Vector3.Approximately(rotated, original));
+        }
+
+        [Fact]
+        public void Rotate_90DegreesAroundY_ReturnsRight()
+        {
+            var rotation = Quaternion.CreateFromAxisAngle(NumericsVector3.UnitY, MathF.PI / 2f);
+
+            var rotated = Vector3.Rotate(Vector3.Forward, rotation);
+
+            Assert.True(Vector3.Approximately(rotated, Vector3.Right));
+        }
+
+        [Fact]
+        public void Rotate_180DegreesAroundY_ReturnsNegativeForward()
+        {
+            var rotation = Quaternion.CreateFromAxisAngle(NumericsVector3.UnitY, MathF.PI);
+
+            var rotated = Vector3.Rotate(Vector3.Forward, rotation);
+
+            Assert.True(Vector3.Approximately(rotated, -Vector3.Forward));
         }
     }
 }
