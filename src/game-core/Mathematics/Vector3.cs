@@ -96,6 +96,8 @@ namespace GameCore.Mathematics
             return new Vector3(result.X, result.Y, result.Z);
         }
 
+        public static bool IsFinite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+
 
         public bool Equals(Vector3 other)
         {

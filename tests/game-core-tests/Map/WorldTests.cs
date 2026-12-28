@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using GameCore.Components;
 using GameCore.Entities;
+using GameCore.Events;
 using GameCore.Map;
 using GameCore.Mathematics;
 using Xunit;
@@ -142,6 +143,8 @@ namespace GameCore.Tests.Map
             Assert.Single(result);
             Assert.Contains(result, e => e.Id == included.Id);
         }
+
+       
 
         [Theory]
         [InlineData(-1f)]

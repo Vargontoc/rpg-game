@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GameCore.Components;
 using GameCore.Entities;
+using GameCore.Events;
 using GameCore.Mathematics;
 
 namespace GameCore.Map
@@ -12,6 +13,18 @@ namespace GameCore.Map
     /// </summary>
     public class World
     {
+        /// <summary>
+        /// Cola de eventos del mundo, solo accesible para su publicación desde fuera del Core.
+        /// </summary>
+        public WorldEvents Events { get; }
+
+        internal WorldEventQueue EventQueue { get; } = new();
+
+        public World()
+        {
+            Events = new WorldEvents(EventQueue);
+        }
+
         /// <summary>
         /// Mapa de entidades por ID.
         /// </summary>
