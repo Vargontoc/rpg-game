@@ -1,3 +1,4 @@
+using System;
 using GameCore.Mathematics;
 using Quaternion = System.Numerics.Quaternion;
 
@@ -23,6 +24,18 @@ namespace GameCore.Spatial
         public void Translate(Vector3 displacement)
         {
             Position += displacement;
+        }
+
+        public void LookAtHorizontal(Vector3 target)
+        {
+            if(Vector3.IsFinite(target) == false)
+                return;
+
+            var direction = target - Position;
+            if(direction.X == 0f && direction.Z == 0f)
+                return;
+            float angle = MathF.Atan2(direction.X, direction.Z);
+            Rotation = Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY, angle);
         }
     }
 }
