@@ -47,6 +47,11 @@ namespace GameCore.Components
             _detectedEntitiesView = _detectedEntities.AsReadOnly();
         }
 
+        public bool IsDetecting(Guid entityId)
+        {
+            return _detectedEntitySet.Contains(entityId);
+        }
+
         public void UpdateDetectedEntities(IEnumerable<Guid> entities)
         {
             if (entities == null)
