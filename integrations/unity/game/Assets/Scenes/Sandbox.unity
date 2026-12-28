@@ -1458,11 +1458,15 @@ MonoBehaviour:
   resourceView: {fileID: 0}
   input: {fileID: 780228192}
   hud: {fileID: 1725137036}
-  creaturePrefab: {fileID: 1739311312732240519, guid: cfc20baca652dd04b83ab1d8391916b6, type: 3}
-  creatureCount: 50
-  columns: 10
-  spacing: 2
+  creatureCount: 12
+  columns: 4
+  spacing: 4
   playerController: {fileID: 780228193}
+  foodPrefab: {fileID: -5371710663171878534, guid: 2a6dc132e02bec14eb1591c6f48c8ab3, type: 3}
+  foodPlacementDistance: 2
+  foodReactionRadius: 5
+  eyeDetectionRadius: 15
+  eyeFieldOfView: 90
 --- !u!4 &1042271116
 Transform:
   m_ObjectHideFlags: 0

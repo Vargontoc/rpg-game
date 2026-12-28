@@ -1,3 +1,4 @@
+using Custom;
 using GameCore.Components;
 using GameCore.Map;
 using TMPro;
@@ -15,13 +16,20 @@ namespace GameCore.HUD
         [SerializeField] private TMP_Text starvingCountText;
         [SerializeField] private TMP_Text elapsedTimeText;
 
+        [SerializeField] private TMP_Text eventCountText;
+        [SerializeField] private TMP_Text eventHistoryText;
+
+
         private World _world;
+        private EventHistoryHandler _eventHistory;
+        
         private float _refreshAccumulator;
         private float _elapsedSimulationTime;
 
-        public void Bind(World world)
+        public void Bind(World world, EventHistoryHandler eventHistory)
         {
             _world = world;
+            _eventHistory = eventHistory;
             _refreshAccumulator = 0f;
             _elapsedSimulationTime = 0f;
             Refresh();
@@ -83,6 +91,11 @@ namespace GameCore.HUD
             SetText(averageSatietyText, $"{averageSatiety * 100f:F1}%");
             SetText(starvingCountText, starvingCount.ToString());
             SetText(elapsedTimeText, $"{_elapsedSimulationTime:F1} s");
+            if (_eventHistory != null)
+            {
+                SetText(eventCountText, _eventHistory.TotalProcessed.ToString());
+                SetText(eventHistoryText, string.Join("\n", _eventHistory.Entries));
+            }
         }
 
         private static void SetText(TMP_Text text, string value)

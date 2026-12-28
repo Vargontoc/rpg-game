@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using Custom;
 using Game.Views;
+using GameCore.Actions;
 using GameCore.Components;
 using GameCore.Entities;
+using GameCore.Handlers;
 using GameCore.HUD;
 using GameCore.Map;
 using GameCore.Systems;
@@ -10,6 +13,17 @@ using UnityEngine.InputSystem;
 
 public class SandboxController : MonoBehaviour
 {
+    [Header("World Events")]
+    [SerializeField] private EntityView foodPrefab;
+    [SerializeField] private float foodPlacementDistance = 2f;
+    [SerializeField] private float foodReactionRadius = 5f;
+
+    private readonly PlaceFoodAction _placeFoodAction = new();
+    private readonly EventHistoryHandler _eventHistory = new();
+    
+    private InputAction _placeFoodInput;
+
+    [Header("Entidades")]
     [SerializeField] private EntityView playerView;
     [SerializeField] private EntityView creatureView;
     [SerializeField] private EntityView resourceView;
@@ -18,10 +32,10 @@ public class SandboxController : MonoBehaviour
     [SerializeField] private SimulationHUD hud;
 
 
-    [SerializeField] private EntityView creaturePrefab;
-    [SerializeField] private int creatureCount = 50;
-    [SerializeField] private int columns = 10;
-    [SerializeField] private float spacing = 2f;
+
+    [SerializeField] private int creatureCount = 12;
+    [SerializeField] private int columns = 4;
+    [SerializeField] private float spacing = 4;
 
     [SerializeField] private CharacterController playerController;
 
@@ -39,6 +53,7 @@ public class SandboxController : MonoBehaviour
     }
 
     private readonly List<EyeBinding> _eyeBindings = new();
+    private readonly List<EntityView> _creatureViews = new();
 
     private Entity _player;
     private MovementComponent _playerMovement = new(5f);
@@ -56,6 +71,9 @@ public class SandboxController : MonoBehaviour
         _simulation = new(_world);
         _simulation.AddSystem(new HungerSystem());
         _simulation.AddSystem(new PerceptionSystem());
+
+        _simulation.AddHandler(new FoodPlacedEventHandler(foodReactionRadius));
+        _simulation.AddHandler(_eventHistory);
 
         ResolveWolfView();
 
@@ -80,6 +98,7 @@ public class SandboxController : MonoBehaviour
             _creature.Transform.Rotation = ToCoreRotation(creatureViewToBind.transform.rotation);
             _creature.Transform.Scale = ToCore(creatureViewToBind.transform.localScale);
             creatureViewToBind.Bind(_creature);
+            _creatureViews.Add(creatureViewToBind);
         }
 
         if (resourceView != null)
@@ -91,6 +110,7 @@ public class SandboxController : MonoBehaviour
         }
 
         _moveaction = input.actions["Player/Move"];
+        _placeFoodInput = input.actions["Player/PlaceFood"];
         _moveaction.Enable();
 
         _world.AddEntity(_player);
@@ -100,12 +120,12 @@ public class SandboxController : MonoBehaviour
             _world.AddEntity(_resource);
         }
 
-        BindEyes();
+        BindEyes(wolfView);
 
-        // SpawnCreatures();
+        SpawnCreatures();
         if (hud != null)
         {
-            hud.Bind(_world);
+            hud.Bind(_world, _eventHistory);
         }
     }
 
@@ -132,9 +152,14 @@ public class SandboxController : MonoBehaviour
         }
     }
 
-    private void BindEyes()
+    private void BindEyes(EntityView rootView)
     {
-        var perceptionViews = FindObjectsByType<PerceptionView>(FindObjectsInactive.Exclude);
+        if (rootView == null)
+        {
+            return;
+        }
+
+        var perceptionViews = rootView.GetComponentsInChildren<PerceptionView>(true);
 
         foreach (var perceptionView in perceptionViews)
         {
@@ -176,6 +201,48 @@ public class SandboxController : MonoBehaviour
         return new System.Numerics.Quaternion(value.x, value.y, value.z, value.w);
     }
 
+    private void PlaceFood()
+    {
+        if (foodPrefab == null)
+            return;
+
+        var position = _player.Transform.Position
+            + _player.Transform.Forward * foodPlacementDistance;
+        if (_placeFoodAction.TryExecute(_world, _player.Id, position, 1, out var food) && food != null)
+        {
+            food.Transform.Scale = ToCore(foodPrefab.transform.localScale);
+            var instance = Instantiate(foodPrefab);
+            instance.Bind(food);
+        }
+    }
+
+    private void SyncCreatureTransformsFromUnity()
+    {
+        for (int i = 0; i < _creatureViews.Count; i++)
+        {
+            var view = _creatureViews[i];
+            if (view == null || view.BoundEntity == null)
+            {
+                continue;
+            }
+
+            view.SyncPositionToCore();
+            view.BoundEntity.Transform.Rotation = ToCoreRotation(view.transform.rotation);
+        }
+    }
+
+    private void SyncCreatureTransformsToUnity()
+    {
+        for (int i = 0; i < _creatureViews.Count; i++)
+        {
+            var view = _creatureViews[i];
+            if (view != null && view.BoundEntity != null)
+            {
+                view.SyncTransform();
+            }
+        }
+    }
+
     private void SyncEyesFromUnity()
     {
         for (int i = 0; i < _eyeBindings.Count; i++)
@@ -207,26 +274,34 @@ public class SandboxController : MonoBehaviour
 
     private void SpawnCreatures()
     {
-        if (creaturePrefab == null || columns <= 0) return;
+        if (wolfView == null || columns <= 0) return;
 
         for (int i = 0; i < creatureCount; i++)
         {
             var entity = new Entity("creature_" + i);
             entity.AddComponent(new HungerComponent(100f, UnityEngine.Random.Range(1f, 5f)));
+            entity.AddComponent(new HealthComponent(100));
 
             int column = i % columns;
             int row = i / columns;
-            entity.Transform.Position = new GameCore.Mathematics.Vector3(column * spacing, 0, row * spacing);
+            entity.Transform.Position = new GameCore.Mathematics.Vector3(
+                spacing + column * spacing,
+                0,
+                spacing + row * spacing);
 
             _world.AddEntity(entity);
-            var instance = Instantiate(creaturePrefab);
+            var instance = Instantiate(wolfView);
+            entity.Transform.Scale = ToCore(instance.transform.localScale);
             instance.Bind(entity);
+            _creatureViews.Add(instance);
+            BindEyes(instance);
         }
     }
 
     private void OnDestroy()
     {
         _moveaction?.Disable();
+        _placeFoodInput?.Disable();
     }
 
     private void Update()
@@ -249,7 +324,7 @@ public class SandboxController : MonoBehaviour
             }
         }
 
-        if (_moveaction != null)
+        if (_moveaction != null && playerController != null)
         {
             Vector2 move = _moveaction.ReadValue<Vector2>();
             if (move.sqrMagnitude > 0f)
@@ -258,25 +333,36 @@ public class SandboxController : MonoBehaviour
                 var displacemente = _playerMovement.CalculateDisplacement(
                     new GameCore.Mathematics.Vector3(move.x, 0, move.y),
                     Time.deltaTime);
-                CollisionFlags flags = playerController.Move(new Vector3(displacemente.X, displacemente.Y, displacemente.Z));
+                playerController.Move(new Vector3(displacemente.X, displacemente.Y, displacemente.Z));
 
                 var efectiveness = playerController.transform.position - previous;
-                playerView.SyncPositionToCore();
 
+#if UNITY_EDITOR
                 Debug.DrawRay(previous, new Vector3(displacemente.X, displacemente.Y, displacemente.Z), Color.red);
                 Debug.DrawRay(previous, efectiveness, Color.green);
-
-                Debug.Log($"flags={flags}, deseado={displacemente}, real={efectiveness}, " +
-                          $"player={playerController.transform.position}, core={_player.Transform.Position}");
+#endif
             }
         }
 
-        if (wolfView != null)
+        if (playerView != null)
         {
-            wolfView.SyncPositionToCore();
+            playerView.SyncPositionToCore();
+            if (_player != null)
+            {
+                _player.Transform.Rotation = ToCoreRotation(playerView.transform.rotation);
+            }
+        }
+
+        SyncCreatureTransformsFromUnity();
+
+        if (_placeFoodInput != null && _placeFoodInput.WasPressedThisFrame())
+        {
+            PlaceFood();
         }
 
         SyncEyesFromUnity();
         _simulation.Update(Time.deltaTime);
+        SyncCreatureTransformsToUnity();
+        SyncEyesFromUnity();
     }
 }
