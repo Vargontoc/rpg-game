@@ -14,6 +14,8 @@ using UnityEngine.InputSystem;
 
 public class SandboxController : MonoBehaviour
 {
+    private const float CreatureRotationSpeed = 720f;
+
     [Header("World Events")]
     [SerializeField] private EntityView foodPrefab;
     [SerializeField] private float foodPlacementDistance = 2f;
@@ -77,6 +79,7 @@ public class SandboxController : MonoBehaviour
         _simulation.AddSystem(new CreatureBehaviourSystem());
 
         _simulation.AddHandler(new FoodPlacedEventHandler(foodReactionRadius));
+        _simulation.AddHandler(new TamingSystem());
         _simulation.AddHandler(_eventHistory);
 
         ResolveWolfView();
@@ -95,6 +98,7 @@ public class SandboxController : MonoBehaviour
         _creature.AddComponent(new MovementComponent(2f));
         _creature.AddComponent(new HungerComponent(100f, 1f));
         _creature.AddComponent(new CreatureBehaviourComponent());
+        _creature.AddComponent(new TamingComponent());
         _creature.AddComponent(new PerceptionComponent(eyeDetectionRadius, eyeFieldOfView));
 
         var creatureViewToBind = wolfView != null ? wolfView : creatureView;
@@ -300,6 +304,7 @@ public class SandboxController : MonoBehaviour
             entity.AddComponent(new HungerComponent(100f, UnityEngine.Random.Range(1f, 5f)));
             entity.AddComponent(new HealthComponent(100));
             entity.AddComponent(new CreatureBehaviourComponent());
+            entity.AddComponent(new TamingComponent());
             entity.AddComponent(new MovementComponent(2f));
             entity.AddComponent(new PerceptionComponent(eyeDetectionRadius, eyeFieldOfView));
 
@@ -412,6 +417,7 @@ public class SandboxController : MonoBehaviour
     private void RegisterCreatureView(EntityView view)
     {
         _creatureViews.Add(view);
+        BindTamingView(view);
         var colliders = view.GetComponentsInChildren<Collider>(true);
         for (int i = 0; i < colliders.Length; i++)
         {
@@ -419,6 +425,25 @@ public class SandboxController : MonoBehaviour
             {
                 colliders[i].enabled = false;
             }
+        }
+    }
+
+    private void BindTamingView(EntityView view)
+    {
+        if (view == null)
+        {
+            return;
+        }
+
+        var tamingViews = view.GetComponentsInChildren<CreatureTamingView>(true);
+        if (tamingViews.Length == 0)
+        {
+            tamingViews = new[] { view.gameObject.AddComponent<CreatureTamingView>() };
+        }
+
+        for (int i = 0; i < tamingViews.Length; i++)
+        {
+            tamingViews[i].BindPlayer(_player);
         }
     }
 
@@ -462,6 +487,17 @@ public class SandboxController : MonoBehaviour
             if (direction.sqrMagnitude <= 0.0001f)
             {
                 continue;
+            }
+
+            var horizontalDirection = new UnityEngine.Vector3(direction.x, 0f, direction.z);
+            if (horizontalDirection.sqrMagnitude > 0.0001f)
+            {
+                var targetRotation = Quaternion.LookRotation(horizontalDirection, Vector3.up);
+                view.transform.rotation = Quaternion.RotateTowards(
+                    view.transform.rotation,
+                    targetRotation,
+                    CreatureRotationSpeed * deltaTime);
+                entity.Transform.Rotation = ToCoreRotation(view.transform.rotation);
             }
 
             var displacement = movement.CalculateDisplacement(ToCore(direction), deltaTime);

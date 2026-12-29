@@ -158,6 +158,7 @@ GameObject:
   - component: {fileID: 679554478873661311}
   - component: {fileID: 3317165813548434494}
   - component: {fileID: 185615072927050102}
+  - component: {fileID: 1816755185983025237}
   m_Layer: 0
   m_Name: Wolf
   m_TagString: Untagged
@@ -306,6 +307,24 @@ MonoBehaviour:
   targetRenderer: {fileID: 0}
   fullHealthColor: {r: 0, g: 1, b: 0, a: 1}
   zeroHealthColor: {r: 1, g: 0, b: 0, a: 1}
+--- !u!114 &1816755185983025237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3166201845002171188}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af2b08fbcddb68945aa639e3406aae5f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Views.CreatureTamingView
+  targetRenderer: {fileID: 0}
+  progressStartColor: {r: 0.25, g: 0.55, b: 1, a: 1}
+  progressEndColor: {r: 1, g: 0.75, b: 0.15, a: 1}
+  wildRendererColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+  tamedRendererColor: {r: 1, g: 0.55, b: 0.75, a: 1}
+  heartColor: {r: 1, g: 0.2, b: 0.35, a: 1}
 --- !u!1 &7826688811660118769
 GameObject:
   m_ObjectHideFlags: 0
