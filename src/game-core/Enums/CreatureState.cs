@@ -7,6 +7,7 @@ namespace GameCore.Enums
         SeekFood,
         Eat,
         Flee,
-        Moving
+        Moving,
+        Follow
     }
 }

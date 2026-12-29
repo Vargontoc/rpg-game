@@ -55,7 +55,8 @@ namespace GameCore.Actions
 
             var newFood = new Entity("Food", true, position);
             newFood.AddComponent(new ResourceComponent(FoodType, quantity));
-
+            newFood.AddComponent(new FoodOfferingComponent(entity.Id));
+            
             if (!world.AddEntity(newFood))
             {
                 return false;
