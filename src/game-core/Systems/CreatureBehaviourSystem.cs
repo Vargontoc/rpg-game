@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using GameCore.Components;
 using GameCore.Entities;
 using GameCore.Enums;
@@ -14,14 +15,21 @@ namespace GameCore.Systems
         private const float DefaultFeedingDistance = 1f;
 
         private readonly float _feedingDistanceSquared;
+        private readonly List<Entity> _creatures = new();
 
         private const float SatietyThreshold = 0.8f;
         private const float SatietyPerFoodUnit = 10f;
         private const float EatingInterval = 1f;
         private const int FoodPerBite = 1;
         private const double TimeEpsilon = 1e-9;
+        private const double IdleDuration = 2d;
+        private const double WanderDuration = 4d;
 
-        public CreatureBehaviourSystem(float feedingDistance = DefaultFeedingDistance)
+        private readonly Random _random;
+
+        public CreatureBehaviourSystem(
+            float feedingDistance = DefaultFeedingDistance,
+            Random? random = null)
         {
             if (!float.IsFinite(feedingDistance) || feedingDistance < 0f)
             {
@@ -31,6 +39,7 @@ namespace GameCore.Systems
             }
 
             _feedingDistanceSquared = feedingDistance * feedingDistance;
+            _random = random ?? new Random();
         }
 
         public void Update(World world, double deltaTime)
@@ -45,8 +54,11 @@ namespace GameCore.Systems
                 return;
             }
 
-            foreach (var creature in world.GetEntitiesWith<CreatureBehaviourComponent>())
+            world.CollectEntitiesWith<CreatureBehaviourComponent>(_creatures);
+
+            for (int i = 0; i < _creatures.Count; i++)
             {
+                var creature = _creatures[i];
                 if (!creature.Active)
                 {
                     continue;
@@ -79,6 +91,9 @@ namespace GameCore.Systems
                 case CreatureState.Idle:
                     EvaluateIdle(world, creature, behaviour, hunger, perception);
                     break;
+                case CreatureState.Wander:
+                    UpdateWander(world, creature, behaviour, hunger, perception);
+                    break;
                 case CreatureState.SeekFood:
                     SeekFood(world, creature, behaviour, hunger);
                     break;
@@ -95,23 +110,66 @@ namespace GameCore.Systems
             HungerComponent? hunger,
             PerceptionComponent? perception)
         {
-            if (!IsHungry(hunger) || perception == null)
+            if (IsHungry(hunger) && perception != null)
             {
-                ReturnToIdle(behaviour);
-                return;
+                var nearestFood = FindNearestFood(world, creature, perception);
+                if (nearestFood != null)
+                {
+                    behaviour.SetTarget(nearestFood.Id);
+                    behaviour.ChangeState(CreatureState.SeekFood);
+                    SetDirectionIfOutsideFeedingRange(creature, nearestFood, behaviour);
+                    return;
+                }
             }
 
-            var nearestFood = FindNearestFood(world, creature, perception);
-            if (nearestFood == null)
+            behaviour.ClearTarget();
+            behaviour.ClearDesiredDirection();
+
+            if (behaviour.StateElapsedTime + TimeEpsilon >= IdleDuration)
             {
-                ReturnToIdle(behaviour);
-                return;
+                EnterWander(behaviour);
+            }
+        }
+
+        private void UpdateWander(
+            World world,
+            Entity creature,
+            CreatureBehaviourComponent behaviour,
+            HungerComponent? hunger,
+            PerceptionComponent? perception)
+        {
+            if (IsHungry(hunger) && perception != null)
+            {
+                var nearestFood = FindNearestFood(world, creature, perception);
+                if (nearestFood != null)
+                {
+                    behaviour.SetTarget(nearestFood.Id);
+                    behaviour.ChangeState(CreatureState.SeekFood);
+                    SetDirectionIfOutsideFeedingRange(creature, nearestFood, behaviour);
+                    return;
+                }
             }
 
-            behaviour.SetTarget(nearestFood.Id);
-            behaviour.ChangeState(CreatureState.SeekFood);
-            
-            SetDirectionIfOutsideFeedingRange(creature, nearestFood, behaviour);
+            if (behaviour.StateElapsedTime + TimeEpsilon >= WanderDuration)
+            {
+                ReturnToIdle(behaviour);
+            }
+        }
+
+        private void EnterWander(CreatureBehaviourComponent behaviour)
+        {
+            behaviour.ClearTarget();
+            behaviour.ChangeState(CreatureState.Wander);
+            behaviour.SetDesiredDirection(CreateRandomExplorationDirection());
+        }
+
+        private Vector3 CreateRandomExplorationDirection()
+        {
+            double angle = _random.NextDouble() * Math.PI * 2d;
+            return new Vector3(
+                (float)Math.Cos(angle),
+                0f,
+                (float)Math.Sin(angle)).Normalized;
         }
 
         private void SeekFood(
@@ -207,14 +265,15 @@ namespace GameCore.Systems
 
                 hunger.Feed(collected * SatietyPerFoodUnit);
 
-                if (hunger.SatietyRatio >= SatietyThreshold)
+                if (foodResource.IsDepleted &&
+                    !TryGetAvailableFood(world, behaviour.TargetId, out _))
                 {
+                    world.RemoveEntity(targetFood.Id);
                     ReturnToIdle(behaviour);
                     return;
                 }
 
-                if (foodResource.IsDepleted &&
-                    !TryGetAvailableFood(world, behaviour.TargetId, out _))
+                if (hunger.SatietyRatio >= SatietyThreshold)
                 {
                     ReturnToIdle(behaviour);
                     return;

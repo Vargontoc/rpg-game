@@ -110,7 +110,7 @@ SphereCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
@@ -139,6 +139,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df9669310c827bb40a1ff039e8681bee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Views.PerceptionView
+  targetRenderer: {fileID: 0}
+  idleColor: {r: 1, g: 1, b: 1, a: 1}
+  detectedColor: {r: 1, g: 0, b: 0, a: 1}
+  targetView: {fileID: 0}
 --- !u!1 &3166201845002171188
 GameObject:
   m_ObjectHideFlags: 0
@@ -235,8 +239,8 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &3766561722615028149
-BoxCollider:
+--- !u!143 &3766561722615028149
+CharacterController:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -250,12 +254,16 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Height: 2
+  m_Radius: 0.5
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0
+  m_Center: {x: 0, y: 1, z: 0}
 --- !u!114 &679554478873661311
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -281,8 +289,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82f14cf4a8f8a094dbe4912944b08299, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameCore.Views.HungerView
-  renderer: {fileID: 0}
-  hungrColor: {r: 1, g: 0, b: 0, a: 1}
+  hungryColor: {r: 0.9, g: 0.2, b: 0.2, a: 1}
   satiatedColor: {r: 0, g: 1, b: 0, a: 1}
 --- !u!114 &185615072927050102
 MonoBehaviour:
@@ -409,7 +416,7 @@ SphereCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
@@ -438,3 +445,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df9669310c827bb40a1ff039e8681bee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Views.PerceptionView
+  targetRenderer: {fileID: 0}
+  idleColor: {r: 1, g: 1, b: 1, a: 1}
+  detectedColor: {r: 1, g: 0, b: 0, a: 1}
+  targetView: {fileID: 0}
