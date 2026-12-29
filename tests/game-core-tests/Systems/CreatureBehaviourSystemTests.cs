@@ -63,6 +63,20 @@ namespace GameCore.Tests.Systems
             return entity.GetComponents<CreatureBehaviourComponent>()[0];
         }
 
+        private static (Entity Creature, TamingComponent Taming) CreateTamedCreature(
+            World world,
+            Vector3 position,
+            Entity tamer,
+            float satiety = 100f)
+        {
+            var creature = CreateCreature(world, position, satiety);
+            var taming = new TamingComponent();
+            creature.AddComponent(taming);
+            taming.IncreaseTrust(tamer.Id, 100f);
+            taming.TryTame(tamer.Id);
+            return (creature, taming);
+        }
+
         [Fact]
         public void Update_SatiatedCreature_RemainsIdle()
         {
@@ -695,6 +709,185 @@ namespace GameCore.Tests.Systems
             var hunger = creature.GetComponents<HungerComponent>()[0];
             Assert.True(hunger.Satiety <= hunger.MaxSatiety);
             Assert.Equal(100f, hunger.MaxSatiety);
+        }
+
+        [Fact]
+        public void Update_WildCreatureNearEntity_RemainsIdle()
+        {
+            var world = new World();
+            var other = new Entity("other", true, new Vector3(6f, 0f, 0f));
+            world.AddEntity(other);
+            var creature = CreateCreature(world, Vector3.Zero, satiety: 100f);
+            var behaviour = GetBehaviour(creature);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+            Assert.Null(behaviour.TargetId);
+            Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
+        }
+
+        [Fact]
+        public void Update_DomesticatedCreatureAtSixMeters_TransitionsToFollow()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(6f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer);
+            var behaviour = GetBehaviour(creature);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Follow, behaviour.CurrentState);
+            Assert.Equal(tamer.Id, behaviour.TargetId);
+            Assert.True(Vector3.Approximately(behaviour.DesiredDirection, Vector3.Right));
+        }
+
+        [Fact]
+        public void Update_DomesticatedCreatureWithinFollowStartDistance_RemainsIdle()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(3f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer);
+            var behaviour = GetBehaviour(creature);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+            Assert.Null(behaviour.TargetId);
+            Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
+        }
+
+        [Fact]
+        public void Update_FollowAtThreeMeters_RemainsInFollow()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(3f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer);
+            var behaviour = GetBehaviour(creature);
+            behaviour.ChangeState(CreatureState.Follow);
+            behaviour.SetTarget(Guid.NewGuid());
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Follow, behaviour.CurrentState);
+            Assert.Equal(tamer.Id, behaviour.TargetId);
+            Assert.True(Vector3.Approximately(behaviour.DesiredDirection, Vector3.Right));
+        }
+
+        [Fact]
+        public void Update_FollowAtOneMeter_ReturnsToIdleAndClearsMovement()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(1f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer);
+            var behaviour = GetBehaviour(creature);
+            behaviour.ChangeState(CreatureState.Follow);
+            behaviour.SetTarget(tamer.Id);
+            behaviour.SetDesiredDirection(Vector3.Forward);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+            Assert.Null(behaviour.TargetId);
+            Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
+        }
+
+        [Fact]
+        public void Update_DomesticatedHungryCreatureWithNearbyFood_TransitionsToSeekFood()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(6f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer, satiety: 0f);
+            var food = CreateResource(world, new Vector3(2f, 0f, 0f));
+            GetPerception(creature).UpdateDetectedEntities(new[] { food.Id });
+            var behaviour = GetBehaviour(creature);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.SeekFood, behaviour.CurrentState);
+            Assert.Equal(food.Id, behaviour.TargetId);
+            Assert.True(Vector3.Approximately(behaviour.DesiredDirection, Vector3.Right));
+        }
+
+        [Fact]
+        public void Update_Follow_HungryWithNearbyFood_TransitionsToSeekFood()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(6f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer, satiety: 0f);
+            var food = CreateResource(world, new Vector3(2f, 0f, 0f));
+            GetPerception(creature).UpdateDetectedEntities(new[] { food.Id });
+            var behaviour = GetBehaviour(creature);
+            behaviour.ChangeState(CreatureState.Follow);
+            behaviour.SetTarget(tamer.Id);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.SeekFood, behaviour.CurrentState);
+            Assert.Equal(food.Id, behaviour.TargetId);
+            Assert.True(Vector3.Approximately(behaviour.DesiredDirection, Vector3.Right));
+        }
+
+        [Fact]
+        public void Update_DomesticatedHungryWithoutFood_FollowsTamer()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(6f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer, satiety: 0f);
+            var behaviour = GetBehaviour(creature);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Follow, behaviour.CurrentState);
+            Assert.Equal(tamer.Id, behaviour.TargetId);
+            Assert.True(Vector3.Approximately(behaviour.DesiredDirection, Vector3.Right));
+        }
+
+        [Fact]
+        public void Update_Follow_TamerRemoved_ReturnsToIdleAndClearsMovement()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(6f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer);
+            var behaviour = GetBehaviour(creature);
+            behaviour.ChangeState(CreatureState.Follow);
+            behaviour.SetTarget(tamer.Id);
+            behaviour.SetDesiredDirection(Vector3.Right);
+            world.RemoveEntity(tamer);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+            Assert.Null(behaviour.TargetId);
+            Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
+        }
+
+        [Fact]
+        public void Update_Follow_TamerInactive_ReturnsToIdleAndClearsMovement()
+        {
+            var world = new World();
+            var tamer = new Entity("player", true, new Vector3(6f, 0f, 0f));
+            world.AddEntity(tamer);
+            var (creature, _) = CreateTamedCreature(world, Vector3.Zero, tamer);
+            var behaviour = GetBehaviour(creature);
+            behaviour.ChangeState(CreatureState.Follow);
+            behaviour.SetTarget(tamer.Id);
+            behaviour.SetDesiredDirection(Vector3.Right);
+            tamer.Active = false;
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+            Assert.Null(behaviour.TargetId);
+            Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
         }
 
         [Theory]
