@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using GameCore.Components;
 using GameCore.Entities;
 using GameCore.Enums;
@@ -14,13 +15,13 @@ namespace GameCore.Systems
         private const float HungerThreshold = 0.4f;
         private const float DefaultFeedingDistance = 1f;
 
-        private readonly float _feedingDistanceSquared;
-
         private const float SatietyThreshold = 0.8f;
         private const float SatietyPerFoodUnit = 10f;
         private const float EatingInterval = 1f;
         private const int FoodPerBite = 1;
         private const double TimeEpsilon = 1e-9;
+        private const double IdleDuration = 2d;
+        private const double WanderDuration = 4d;
 
         private const float FollowStartDistance = 4f;
         private const float FollowStopDistance = 2f;
@@ -28,7 +29,13 @@ namespace GameCore.Systems
         private const float FollowStartDistanceSquared = FollowStartDistance * FollowStartDistance;
         private const float FollowStopDistanceSquared = FollowStopDistance * FollowStopDistance;
 
-        public CreatureBehaviourSystem(float feedingDistance = DefaultFeedingDistance)
+        private readonly float _feedingDistanceSquared;
+        private readonly List<Entity> _creatures = new();
+        private readonly Random _random;
+
+        public CreatureBehaviourSystem(
+            float feedingDistance = DefaultFeedingDistance,
+            Random? random = null)
         {
             if (!float.IsFinite(feedingDistance) || feedingDistance < 0f)
             {
@@ -38,6 +45,7 @@ namespace GameCore.Systems
             }
 
             _feedingDistanceSquared = feedingDistance * feedingDistance;
+            _random = random ?? new Random();
         }
 
         public void Update(World world, double deltaTime)
@@ -52,8 +60,11 @@ namespace GameCore.Systems
                 return;
             }
 
-            foreach (var creature in world.GetEntitiesWith<CreatureBehaviourComponent>())
+            world.CollectEntitiesWith<CreatureBehaviourComponent>(_creatures);
+
+            for (int i = 0; i < _creatures.Count; i++)
             {
+                var creature = _creatures[i];
                 if (!creature.Active)
                 {
                     continue;
@@ -86,6 +97,9 @@ namespace GameCore.Systems
                 case CreatureState.Idle:
                     EvaluateIdle(world, creature, behaviour, hunger, perception);
                     break;
+                case CreatureState.Wander:
+                    UpdateWander(world, creature, behaviour, hunger, perception);
+                    break;
                 case CreatureState.SeekFood:
                     SeekFood(world, creature, behaviour, hunger);
                     break;
@@ -105,34 +119,64 @@ namespace GameCore.Systems
             HungerComponent? hunger,
             PerceptionComponent? perception)
         {
-            // 1. El alimento tiene prioridad sobre seguir al domador.
+            // El alimento tiene prioridad sobre seguir al domador.
             if (TryStartSeekingFood(world, creature, behaviour, hunger, perception))
             {
                 return;
             }
 
-            // 2. Si no hay comida prioritaria, comprobar si tiene un domador disponible.
-            if (TryGetTamer(world, creature, out var tamer) && tamer != null)
+            // Si no hay comida prioritaria, comprobar si debe seguir al domador.
+            if (TryEnterFollow(world, creature, behaviour))
             {
-                var offset = tamer.Transform.Position - creature.Transform.Position;
-                if (!float.IsFinite(offset.SqrMagnitude))
-                {
-                    ReturnToIdle(behaviour);
-                    return;
-                }
-
-                // 3. Entrar en Follow solo si supera la distancia de inicio.
-                if (offset.SqrMagnitude > FollowStartDistanceSquared)
-                {
-                    behaviour.SetTarget(tamer.Id);
-                    behaviour.ChangeState(CreatureState.Follow);
-                    behaviour.SetDesiredDirection(offset.Normalized);
-                    return;
-                }
+                return;
             }
 
-            // 4. Criatura salvaje o domador dentro del umbral: permanecer en Idle.
-            ReturnToIdle(behaviour);
+            behaviour.ClearTarget();
+            behaviour.ClearDesiredDirection();
+
+            if (behaviour.StateElapsedTime + TimeEpsilon >= IdleDuration)
+            {
+                EnterWander(behaviour);
+            }
+        }
+
+        private void UpdateWander(
+            World world,
+            Entity creature,
+            CreatureBehaviourComponent behaviour,
+            HungerComponent? hunger,
+            PerceptionComponent? perception)
+        {
+            if (TryStartSeekingFood(world, creature, behaviour, hunger, perception))
+            {
+                return;
+            }
+
+            if (TryEnterFollow(world, creature, behaviour))
+            {
+                return;
+            }
+
+            if (behaviour.StateElapsedTime + TimeEpsilon >= WanderDuration)
+            {
+                ReturnToIdle(behaviour);
+            }
+        }
+
+        private void EnterWander(CreatureBehaviourComponent behaviour)
+        {
+            behaviour.ClearTarget();
+            behaviour.ChangeState(CreatureState.Wander);
+            behaviour.SetDesiredDirection(CreateRandomExplorationDirection());
+        }
+
+        private Vector3 CreateRandomExplorationDirection()
+        {
+            double angle = _random.NextDouble() * Math.PI * 2d;
+            return new Vector3(
+                (float)Math.Cos(angle),
+                0f,
+                (float)Math.Sin(angle)).Normalized;
         }
 
         private bool TryStartSeekingFood(
@@ -156,6 +200,34 @@ namespace GameCore.Systems
             behaviour.SetTarget(nearestFood.Id);
             behaviour.ChangeState(CreatureState.SeekFood);
             SetDirectionIfOutsideFeedingRange(creature, nearestFood, behaviour);
+            return true;
+        }
+
+        private bool TryEnterFollow(
+            World world,
+            Entity creature,
+            CreatureBehaviourComponent behaviour)
+        {
+            if (!TryGetTamer(world, creature, out var tamer) || tamer == null)
+            {
+                return false;
+            }
+
+            var offset = tamer.Transform.Position - creature.Transform.Position;
+            if (!float.IsFinite(offset.SqrMagnitude))
+            {
+                ReturnToIdle(behaviour);
+                return true;
+            }
+
+            if (offset.SqrMagnitude <= FollowStartDistanceSquared)
+            {
+                return false;
+            }
+
+            behaviour.SetTarget(tamer.Id);
+            behaviour.ChangeState(CreatureState.Follow);
+            behaviour.SetDesiredDirection(offset.Normalized);
             return true;
         }
 
@@ -252,17 +324,18 @@ namespace GameCore.Systems
 
                 hunger.Feed(collected * SatietyPerFoodUnit);
                 var offering = GetEnabledComponent<FoodOfferingComponent>(targetFood);
+                world.Events.Publish(
+                    new FoodConsumedEvent(creature.Id, targetFood.Id, collected, offering?.ProviderId));
 
-                    world.Events.Publish(new FoodConsumedEvent(creature.Id, targetFood.Id, collected, offering?.ProviderId));
-                
-                if (hunger.SatietyRatio >= SatietyThreshold)
+                if (foodResource.IsDepleted &&
+                    !TryGetAvailableFood(world, behaviour.TargetId, out _))
                 {
+                    world.RemoveEntity(targetFood.Id);
                     ReturnToIdle(behaviour);
                     return;
                 }
 
-                if (foodResource.IsDepleted &&
-                    !TryGetAvailableFood(world, behaviour.TargetId, out _))
+                if (hunger.SatietyRatio >= SatietyThreshold)
                 {
                     ReturnToIdle(behaviour);
                     return;
@@ -434,13 +507,20 @@ namespace GameCore.Systems
         {
             tamer = null;
             var taming = GetEnabledComponent<TamingComponent>(creature);
-            if(taming?.TamerId == null)
+            if (taming?.TamerId == null)
+            {
                 return false;
-            if(!world.TryGetEntity(taming.TamerId.Value, out var entity) || entity == null || !entity.Active || entity.Id == creature.Id)
+            }
+
+            if (!world.TryGetEntity(taming.TamerId.Value, out var entity) ||
+                entity == null ||
+                !entity.Active ||
+                entity.Id == creature.Id)
+            {
                 return false;
+            }
 
             tamer = entity;
-
             return true;
         }
     }

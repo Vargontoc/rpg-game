@@ -515,6 +515,25 @@ namespace GameCore.Tests.Systems
             Assert.Null(behaviour.TargetId);
             Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
             Assert.Equal(0, food.GetComponents<ResourceComponent>()[0].Quantity);
+            Assert.False(world.TryGetEntity(food.Id, out _));
+        }
+
+        [Fact]
+        public void UpdateEat_FoodDepletedAndSatietyThresholdReached_RemovesFoodFromWorld()
+        {
+            var world = new World();
+            var creature = CreateCreature(world, Vector3.Zero, satiety: 75f);
+            var food = CreateResource(world, new Vector3(0.5f, 0f, 0f), quantity: 1);
+            var behaviour = GetBehaviour(creature);
+            behaviour.SetTarget(food.Id);
+            behaviour.ChangeState(CreatureState.Eat);
+
+            new CreatureBehaviourSystem().Update(world, 1d);
+
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+            Assert.Null(behaviour.TargetId);
+            Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
+            Assert.False(world.TryGetEntity(food.Id, out _));
         }
 
         [Fact]
@@ -540,6 +559,7 @@ namespace GameCore.Tests.Systems
             var resource = food.GetComponents<ResourceComponent>()[0];
             Assert.Equal(0, resource.Quantity);
             Assert.True(resource.Quantity >= 0);
+            Assert.False(world.TryGetEntity(food.Id, out _));
             Assert.Equal(CreatureState.Idle, behaviourA.CurrentState);
             Assert.Equal(CreatureState.Idle, behaviourB.CurrentState);
         }
@@ -619,6 +639,7 @@ namespace GameCore.Tests.Systems
             Assert.Equal(2, resources[1].Quantity);
             Assert.Equal(CreatureState.Eat, behaviour.CurrentState);
             Assert.Equal(food.Id, behaviour.TargetId);
+            Assert.True(world.TryGetEntity(food.Id, out _));
 
             system.Update(world, 1d);
 
@@ -626,6 +647,7 @@ namespace GameCore.Tests.Systems
             Assert.Equal(0, resources[0].Quantity);
             Assert.Equal(1, resources[1].Quantity);
             Assert.Equal(CreatureState.Eat, behaviour.CurrentState);
+            Assert.True(world.TryGetEntity(food.Id, out _));
         }
 
         [Fact]
@@ -877,6 +899,25 @@ namespace GameCore.Tests.Systems
             Assert.Throws<ArgumentException>(() => new CreatureBehaviourSystem(feedingDistance));
         }
 
+        private static (CreatureState State, Vector3 Direction) RunWanderCycle(
+            int steps,
+            double totalTime,
+            int seed)
+        {
+            var world = new World();
+            var creature = CreateCreature(world, Vector3.Zero, satiety: 100f);
+            var behaviour = GetBehaviour(creature);
+            var system = new CreatureBehaviourSystem(1f, new Random(seed));
+            double deltaTime = totalTime / steps;
+
+            for (int i = 0; i < steps; i++)
+            {
+                system.Update(world, deltaTime);
+            }
+
+            return (behaviour.CurrentState, behaviour.DesiredDirection);
+        }
+
         private static (int Quantity, float Satiety) RunEatForOneSecond(int steps)
         {
             var world = new World();
@@ -896,6 +937,117 @@ namespace GameCore.Tests.Systems
             return (
                 food.GetComponents<ResourceComponent>()[0].Quantity,
                 creature.GetComponents<HungerComponent>()[0].Satiety);
+        }
+
+        [Fact]
+        public void Update_RemovingConsumedFoodDuringIteration_DoesNotThrow()
+        {
+            var world = new World();
+            var food = CreateResource(world, new Vector3(0.5f, 0f, 0f), quantity: 1);
+            var creatureA = CreateCreature(world, Vector3.Zero, satiety: 0f);
+            var creatureB = CreateCreature(world, new Vector3(0.5f, 0f, 0f), satiety: 0f);
+            var behaviourA = GetBehaviour(creatureA);
+            var behaviourB = GetBehaviour(creatureB);
+            behaviourA.SetTarget(food.Id);
+            behaviourA.ChangeState(CreatureState.Eat);
+            behaviourB.SetTarget(food.Id);
+            behaviourB.ChangeState(CreatureState.Eat);
+
+            var exception = Record.Exception(
+                () => new CreatureBehaviourSystem().Update(world, 1d));
+
+            Assert.Null(exception);
+            Assert.False(world.TryGetEntity(food.Id, out _));
+            Assert.Equal(CreatureState.Idle, behaviourA.CurrentState);
+            Assert.Equal(CreatureState.Idle, behaviourB.CurrentState);
+        }
+
+        [Fact]
+        public void Update_IdleWithoutObjective_TransitionsToWanderAfterTwoSeconds()
+        {
+            var world = new World();
+            var creature = CreateCreature(world, Vector3.Zero, satiety: 100f);
+            var behaviour = GetBehaviour(creature);
+            var system = new CreatureBehaviourSystem(1f, new Random(123));
+
+            system.Update(world, 1d);
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+
+            system.Update(world, 1d);
+            Assert.Equal(CreatureState.Wander, behaviour.CurrentState);
+            Assert.Null(behaviour.TargetId);
+            Assert.Equal(0f, behaviour.DesiredDirection.Y);
+            Assert.InRange(behaviour.DesiredDirection.Magnitude, 0.999f, 1.001f);
+        }
+
+        [Fact]
+        public void Update_Wander_MaintainsDirectionAndReturnsToIdleAfterFourSeconds()
+        {
+            var world = new World();
+            var creature = CreateCreature(world, Vector3.Zero, satiety: 100f);
+            var behaviour = GetBehaviour(creature);
+            var system = new CreatureBehaviourSystem(1f, new Random(321));
+
+            system.Update(world, 2d);
+            Assert.Equal(CreatureState.Wander, behaviour.CurrentState);
+            var explorationDirection = behaviour.DesiredDirection;
+
+            for (int i = 0; i < 3; i++)
+            {
+                system.Update(world, 1d);
+                Assert.Equal(CreatureState.Wander, behaviour.CurrentState);
+                Assert.Equal(explorationDirection, behaviour.DesiredDirection);
+            }
+
+            system.Update(world, 1d);
+            Assert.Equal(CreatureState.Idle, behaviour.CurrentState);
+            Assert.Equal(Vector3.Zero, behaviour.DesiredDirection);
+
+            system.Update(world, 2d);
+            Assert.Equal(CreatureState.Wander, behaviour.CurrentState);
+        }
+
+        [Fact]
+        public void Update_IdleWanderTransitions_AreIndependentOfFps()
+        {
+            var at30Fps = RunWanderCycle(30, 3.0, 42);
+            var at60Fps = RunWanderCycle(180, 3.0, 42);
+            var at120Fps = RunWanderCycle(360, 3.0, 42);
+
+            Assert.Equal(CreatureState.Wander, at30Fps.State);
+            Assert.Equal(at30Fps.State, at60Fps.State);
+            Assert.Equal(at30Fps.State, at120Fps.State);
+            Assert.True(Vector3.Approximately(at30Fps.Direction, at60Fps.Direction));
+            Assert.True(Vector3.Approximately(at30Fps.Direction, at120Fps.Direction));
+
+            var fullCycle30Fps = RunWanderCycle(30, 6.5, 42);
+            var fullCycle60Fps = RunWanderCycle(180, 6.5, 42);
+            var fullCycle120Fps = RunWanderCycle(360, 6.5, 42);
+
+            Assert.Equal(CreatureState.Idle, fullCycle30Fps.State);
+            Assert.Equal(fullCycle30Fps.State, fullCycle60Fps.State);
+            Assert.Equal(fullCycle30Fps.State, fullCycle120Fps.State);
+            Assert.Equal(Vector3.Zero, fullCycle30Fps.Direction);
+        }
+
+        [Fact]
+        public void Update_Wander_HungryCreatureDetectsFood_InterruptsExploration()
+        {
+            var world = new World();
+            var creature = CreateCreature(world, Vector3.Zero, satiety: 0f);
+            var behaviour = GetBehaviour(creature);
+            var system = new CreatureBehaviourSystem(1f, new Random(7));
+
+            system.Update(world, 2d);
+            Assert.Equal(CreatureState.Wander, behaviour.CurrentState);
+
+            var food = CreateResource(world, new Vector3(3f, 0f, 0f));
+            GetPerception(creature).UpdateDetectedEntities(new[] { food.Id });
+            system.Update(world, 0.1d);
+
+            Assert.Equal(CreatureState.SeekFood, behaviour.CurrentState);
+            Assert.Equal(food.Id, behaviour.TargetId);
+            Assert.True(Vector3.Approximately(behaviour.DesiredDirection, Vector3.Right));
         }
 
         [Fact]

@@ -437,6 +437,8 @@ MonoBehaviour:
   averageSatietyText: {fileID: 0}
   starvingCountText: {fileID: 0}
   elapsedTimeText: {fileID: 0}
+  eventCountText: {fileID: 0}
+  eventHistoryText: {fileID: 0}
 --- !u!1 &504263356
 GameObject:
   m_ObjectHideFlags: 0
@@ -1453,8 +1455,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e3e1811b43f8e349ac52cf259b10600, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SandboxController
+  foodPrefab: {fileID: -5371710663171878534, guid: 2a6dc132e02bec14eb1591c6f48c8ab3, type: 3}
+  foodPlacementDistance: 2
+  foodReactionRadius: 5
   playerView: {fileID: 780228187}
-  creatureView: {fileID: 0}
+  creatureView: {fileID: 679554478873661311, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
   resourceView: {fileID: 0}
   input: {fileID: 780228192}
   hud: {fileID: 1725137036}
@@ -1462,9 +1467,8 @@ MonoBehaviour:
   columns: 4
   spacing: 4
   playerController: {fileID: 780228193}
-  foodPrefab: {fileID: -5371710663171878534, guid: 2a6dc132e02bec14eb1591c6f48c8ab3, type: 3}
-  foodPlacementDistance: 2
-  foodReactionRadius: 5
+  wolfPrefab: {fileID: 679554478873661311, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
+  wolfView: {fileID: 679554478873661311, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
   eyeDetectionRadius: 15
   eyeFieldOfView: 90
 --- !u!4 &1042271116
@@ -2641,6 +2645,8 @@ MonoBehaviour:
   averageSatietyText: {fileID: 2045187328}
   starvingCountText: {fileID: 1004260556}
   elapsedTimeText: {fileID: 504263357}
+  eventCountText: {fileID: 0}
+  eventHistoryText: {fileID: 0}
 --- !u!4 &1725137037
 Transform:
   m_ObjectHideFlags: 0
@@ -2978,63 +2984,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2084296195}
   m_CullTransparentMesh: 1
---- !u!1001 &760764688849656395
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 3166201845002171188, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_Name
-      value: Wolf
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098310794871633399, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 0ae4eac1b3d7fef459c19b67dc7cfedd, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -3047,4 +2996,3 @@ SceneRoots:
   - {fileID: 1082545036}
   - {fileID: 1725137037}
   - {fileID: 1584721300}
-  - {fileID: 760764688849656395}

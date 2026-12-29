@@ -4,6 +4,7 @@ using Game.Views;
 using GameCore.Actions;
 using GameCore.Components;
 using GameCore.Entities;
+using GameCore.Enums;
 using GameCore.Handlers;
 using GameCore.HUD;
 using GameCore.Map;
@@ -40,6 +41,7 @@ public class SandboxController : MonoBehaviour
     [SerializeField] private CharacterController playerController;
 
     [Header("Percepción")]
+    [SerializeField] private EntityView wolfPrefab;
     [SerializeField] private EntityView wolfView;
     [SerializeField] private float eyeDetectionRadius = 15f;
     [SerializeField] private float eyeFieldOfView = 90f;
@@ -54,6 +56,7 @@ public class SandboxController : MonoBehaviour
 
     private readonly List<EyeBinding> _eyeBindings = new();
     private readonly List<EntityView> _creatureViews = new();
+    private readonly List<EntityView> _foodViews = new();
 
     private Entity _player;
     private MovementComponent _playerMovement = new(5f);
@@ -71,6 +74,7 @@ public class SandboxController : MonoBehaviour
         _simulation = new(_world);
         _simulation.AddSystem(new HungerSystem());
         _simulation.AddSystem(new PerceptionSystem());
+        _simulation.AddSystem(new CreatureBehaviourSystem());
 
         _simulation.AddHandler(new FoodPlacedEventHandler(foodReactionRadius));
         _simulation.AddHandler(_eventHistory);
@@ -90,6 +94,8 @@ public class SandboxController : MonoBehaviour
         _creature.AddComponent(_creatureHealth);
         _creature.AddComponent(new MovementComponent(2f));
         _creature.AddComponent(new HungerComponent(100f, 1f));
+        _creature.AddComponent(new CreatureBehaviourComponent());
+        _creature.AddComponent(new PerceptionComponent(eyeDetectionRadius, eyeFieldOfView));
 
         var creatureViewToBind = wolfView != null ? wolfView : creatureView;
         if (creatureViewToBind != null)
@@ -98,7 +104,7 @@ public class SandboxController : MonoBehaviour
             _creature.Transform.Rotation = ToCoreRotation(creatureViewToBind.transform.rotation);
             _creature.Transform.Scale = ToCore(creatureViewToBind.transform.localScale);
             creatureViewToBind.Bind(_creature);
-            _creatureViews.Add(creatureViewToBind);
+            RegisterCreatureView(creatureViewToBind);
         }
 
         if (resourceView != null)
@@ -131,6 +137,16 @@ public class SandboxController : MonoBehaviour
 
     private void ResolveWolfView()
     {
+        if (wolfView != null && !wolfView.gameObject.scene.IsValid())
+        {
+            wolfView = null;
+        }
+
+        if (creatureView != null && !creatureView.gameObject.scene.IsValid())
+        {
+            creatureView = null;
+        }
+
         if (wolfView == null)
         {
             var wolfObject = GameObject.Find("Wolf");
@@ -208,11 +224,12 @@ public class SandboxController : MonoBehaviour
 
         var position = _player.Transform.Position
             + _player.Transform.Forward * foodPlacementDistance;
-        if (_placeFoodAction.TryExecute(_world, _player.Id, position, 1, out var food) && food != null)
+        if (_placeFoodAction.TryExecute(_world, _player.Id, position, 20, out var food) && food != null)
         {
             food.Transform.Scale = ToCore(foodPrefab.transform.localScale);
             var instance = Instantiate(foodPrefab);
             instance.Bind(food);
+            _foodViews.Add(instance);
         }
     }
 
@@ -274,13 +291,17 @@ public class SandboxController : MonoBehaviour
 
     private void SpawnCreatures()
     {
-        if (wolfView == null || columns <= 0) return;
+        var template = wolfPrefab != null ? wolfPrefab : wolfView;
+        if (template == null || columns <= 0) return;
 
         for (int i = 0; i < creatureCount; i++)
         {
             var entity = new Entity("creature_" + i);
             entity.AddComponent(new HungerComponent(100f, UnityEngine.Random.Range(1f, 5f)));
             entity.AddComponent(new HealthComponent(100));
+            entity.AddComponent(new CreatureBehaviourComponent());
+            entity.AddComponent(new MovementComponent(2f));
+            entity.AddComponent(new PerceptionComponent(eyeDetectionRadius, eyeFieldOfView));
 
             int column = i % columns;
             int row = i / columns;
@@ -290,10 +311,10 @@ public class SandboxController : MonoBehaviour
                 spacing + row * spacing);
 
             _world.AddEntity(entity);
-            var instance = Instantiate(wolfView);
+            var instance = Instantiate(template);
             entity.Transform.Scale = ToCore(instance.transform.localScale);
             instance.Bind(entity);
-            _creatureViews.Add(instance);
+            RegisterCreatureView(instance);
             BindEyes(instance);
         }
     }
@@ -362,7 +383,126 @@ public class SandboxController : MonoBehaviour
 
         SyncEyesFromUnity();
         _simulation.Update(Time.deltaTime);
+        ExecuteCreatureMovement(Time.deltaTime);
         SyncCreatureTransformsToUnity();
         SyncEyesFromUnity();
+        DestroyRemovedFoodViews();
+    }
+
+    private void DestroyRemovedFoodViews()
+    {
+        for (int i = _foodViews.Count - 1; i >= 0; i--)
+        {
+            var view = _foodViews[i];
+            if (view == null)
+            {
+                _foodViews.RemoveAt(i);
+                continue;
+            }
+
+            var entity = view.BoundEntity;
+            if (entity == null || !_world.TryGetEntity(entity.Id, out _))
+            {
+                Destroy(view.gameObject);
+                _foodViews.RemoveAt(i);
+            }
+        }
+    }
+
+    private void RegisterCreatureView(EntityView view)
+    {
+        _creatureViews.Add(view);
+        var colliders = view.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i].gameObject != view.gameObject)
+            {
+                colliders[i].enabled = false;
+            }
+        }
+    }
+
+    private void ExecuteCreatureMovement(float deltaTime)
+    {
+        if (!(deltaTime > 0f) || !float.IsFinite(deltaTime))
+        {
+            return;
+        }
+
+        for (int i = 0; i < _creatureViews.Count; i++)
+        {
+            var view = _creatureViews[i];
+            if (view == null)
+            {
+                continue;
+            }
+
+            var entity = view.BoundEntity;
+            if (entity == null || !entity.Active || !view.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            var movement = GetEnabledMovementComponent(entity);
+            var behaviour = GetEnabledBehaviourComponent(entity);
+            if (movement == null || behaviour == null)
+            {
+                continue;
+            }
+
+            var controller = view.GetComponent<CharacterController>();
+            if (controller == null || !controller.enabled || !controller.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            var desired = behaviour.DesiredDirection;
+            var direction = new UnityEngine.Vector3(desired.X, desired.Y, desired.Z);
+
+            if (direction.sqrMagnitude <= 0.0001f)
+            {
+                continue;
+            }
+
+            var displacement = movement.CalculateDisplacement(ToCore(direction), deltaTime);
+            if (displacement.X == 0f && displacement.Y == 0f && displacement.Z == 0f)
+            {
+                continue;
+            }
+
+            controller.Move(new UnityEngine.Vector3(
+                displacement.X,
+                displacement.Y,
+                displacement.Z));
+            view.SyncPositionToCore();
+        }
+    }
+
+    private static MovementComponent GetEnabledMovementComponent(Entity entity)
+    {
+        var components = entity.GetComponents<MovementComponent>();
+        for (int i = 0; i < components.Count; i++)
+        {
+            if (components[i].Enabled)
+            {
+                return components[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static CreatureBehaviourComponent GetEnabledBehaviourComponent(Entity entity)
+    {
+        var components = entity.GetComponents<CreatureBehaviourComponent>();
+        for (int i = 0; i < components.Count; i++)
+        {
+            if (components[i].Enabled)
+            {
+                return components[i];
+            }
+        }
+
+        return null;
     }
 }
