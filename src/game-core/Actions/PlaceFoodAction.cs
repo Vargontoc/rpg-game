@@ -9,7 +9,7 @@ namespace GameCore.Actions
 {
     public class PlaceFoodAction
     {
-        private const string FoodType = "meat";
+        private const string FoodType = "Food";
         private const float DefaultMinimumDistance = 1f;
 
         private readonly float _minimumDistance;

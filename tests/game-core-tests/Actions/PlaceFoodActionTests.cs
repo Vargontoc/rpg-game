@@ -34,7 +34,7 @@ namespace GameCore.Tests.Actions
             Assert.Same(food, stored);
             Assert.Equal(position, food.Transform.Position);
             Assert.Equal(5, food.GetComponents<ResourceComponent>().Single().Quantity);
-            Assert.Equal("meat", food.GetComponents<ResourceComponent>().Single().ResourceType);
+            Assert.Equal("Food", food.GetComponents<ResourceComponent>().Single().ResourceType);
             Assert.Equal(1, world.Events.Count);
         }
 
