@@ -24,6 +24,7 @@ namespace Game.Views
         [SerializeField] private Color progressEndColor = new Color(1f, 0.75f, 0.15f, 1f);
         [SerializeField] private Color wildRendererColor = new Color(0.75f, 0.75f, 0.75f, 1f);
         [SerializeField] private Color tamedRendererColor = new Color(1f, 0.55f, 0.75f, 1f);
+        [SerializeField] private Color otherTamerRendererColor = new Color(1f, 0.85f, 0.15f, 1f);
         [SerializeField] private Color heartColor = new Color(1f, 0.2f, 0.35f, 1f);
 
         private EntityView _entityView;
@@ -83,8 +84,10 @@ namespace Game.Views
 
             if (tamedByOther)
             {
+                // Domesticada por el replicador u otra entidad: sin corazón ni barra,
+                // y color amarillo para distinguirla de las domesticadas por el jugador.
                 _uiRoot.gameObject.SetActive(false);
-                ApplyRendererColor(Color.Lerp(wildRendererColor, tamedRendererColor, ratio));
+                ApplyRendererColor(otherTamerRendererColor);
                 return;
             }
 

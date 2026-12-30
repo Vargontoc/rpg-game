@@ -3,12 +3,14 @@ using Custom;
 using Game.Views;
 using GameCore.Actions;
 using GameCore.Components;
+using GameCore.Components.Replicator;
 using GameCore.Entities;
 using GameCore.Enums;
 using GameCore.Handlers;
 using GameCore.HUD;
 using GameCore.Map;
 using GameCore.Systems;
+using GameCore.Systems.Replicator;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -26,27 +28,29 @@ public class SandboxController : MonoBehaviour
     
     private InputAction _placeFoodInput;
 
-    [Header("Entidades")]
+    [Header("Jugador")]
     [SerializeField] private EntityView playerView;
-    [SerializeField] private EntityView creatureView;
-    [SerializeField] private EntityView resourceView;
     [SerializeField] private PlayerInput input;
-
     [SerializeField] private SimulationHUD hud;
+    [SerializeField] private CharacterController playerController;
 
 
+    [Header("Criaturas")]
+    [SerializeField] private EntityView wolfPrefab;
+    [SerializeField] private EntityView wolfView;
+    [SerializeField] private float eyeDetectionRadius = 15f;
+    [SerializeField] private float eyeFieldOfView = 90f;
 
     [SerializeField] private int creatureCount = 12;
     [SerializeField] private int columns = 4;
     [SerializeField] private float spacing = 4;
 
-    [SerializeField] private CharacterController playerController;
 
-    [Header("Percepción")]
-    [SerializeField] private EntityView wolfPrefab;
-    [SerializeField] private EntityView wolfView;
-    [SerializeField] private float eyeDetectionRadius = 15f;
-    [SerializeField] private float eyeFieldOfView = 90f;
+
+    [Header("Replicador")]
+    [SerializeField] private EntityView replicatorView;
+    [SerializeField] private ReplicatorHUD replicatorHud;
+
 
     private sealed class EyeBinding
     {
@@ -58,12 +62,14 @@ public class SandboxController : MonoBehaviour
 
     private readonly List<EyeBinding> _eyeBindings = new();
     private readonly List<EntityView> _creatureViews = new();
-    private readonly List<EntityView> _foodViews = new();
+    private FoodViewEventHandler _foodViewEventHandler;
 
     private Entity _player;
     private MovementComponent _playerMovement = new(5f);
     private HealthComponent _creatureHealth = new(100);
     private Entity _creature;
+    private Entity _replicator;
+
     private Entity _resource;
     private InputAction _moveaction;
 
@@ -77,10 +83,15 @@ public class SandboxController : MonoBehaviour
         _simulation.AddSystem(new HungerSystem());
         _simulation.AddSystem(new PerceptionSystem());
         _simulation.AddSystem(new CreatureBehaviourSystem());
+        _simulation.AddSystem(new ReplicatorLearningSystem());
+        _simulation.AddSystem(new ReplicatorBehaviourSystem());
 
         _simulation.AddHandler(new FoodPlacedEventHandler(foodReactionRadius));
         _simulation.AddHandler(new TamingSystem());
         _simulation.AddHandler(_eventHistory);
+        _simulation.AddHandler(new ReplicatorObservationSystem());
+        _foodViewEventHandler = new FoodViewEventHandler(foodPrefab);
+        _simulation.AddHandler(_foodViewEventHandler);
 
         ResolveWolfView();
 
@@ -100,8 +111,8 @@ public class SandboxController : MonoBehaviour
         _creature.AddComponent(new CreatureBehaviourComponent());
         _creature.AddComponent(new TamingComponent());
         _creature.AddComponent(new PerceptionComponent(eyeDetectionRadius, eyeFieldOfView));
-
-        var creatureViewToBind = wolfView != null ? wolfView : creatureView;
+    
+        var creatureViewToBind = wolfView;
         if (creatureViewToBind != null)
         {
             _creature.Transform.Position = ToCore(creatureViewToBind.transform.position);
@@ -111,13 +122,24 @@ public class SandboxController : MonoBehaviour
             RegisterCreatureView(creatureViewToBind);
         }
 
-        if (resourceView != null)
+        _replicator =  new Entity(
+        "replicator",
+        true,
+        replicatorView != null ? ToCore(replicatorView.transform.position) : GameCore.Mathematics.Vector3.Zero);
+        _replicator.AddComponent(new PerceptionComponent(15, 360));
+        _replicator.AddComponent(new ReplicatorMemoryComponent());
+        _replicator.AddComponent(new HealthComponent(500));
+        _replicator.AddComponent(new ReplicatorKnowledgeComponent());
+        _replicator.AddComponent(new ReplicatorBehaviourComponent());
+
+        if(replicatorView != null)
         {
-            _resource = new Entity("Arbol", true, new GameCore.Mathematics.Vector3(0, 0, 20));
-            _resource.AddComponent(new ResourceComponent("wood", 50));
-            _resource.AddComponent(new ResourceComponent("fruta", 10));
-            resourceView.Bind(_resource);
+            _replicator.Transform.Position = ToCore(replicatorView.transform.position);
+            _replicator.Transform.Rotation = ToCoreRotation(replicatorView.transform.rotation);
+            _replicator.Transform.Scale = ToCore(replicatorView.transform.localScale);
+            replicatorView.Bind(_replicator);
         }
+
 
         _moveaction = input.actions["Player/Move"];
         _placeFoodInput = input.actions["Player/PlaceFood"];
@@ -125,6 +147,7 @@ public class SandboxController : MonoBehaviour
 
         _world.AddEntity(_player);
         _world.AddEntity(_creature);
+        _world.AddEntity(_replicator);
         if (_resource != null)
         {
             _world.AddEntity(_resource);
@@ -137,6 +160,16 @@ public class SandboxController : MonoBehaviour
         {
             hud.Bind(_world, _eventHistory);
         }
+
+        if (replicatorHud == null)
+        {
+            replicatorHud = FindFirstObjectByType<ReplicatorHUD>(FindObjectsInactive.Include);
+        }
+
+        if (replicatorHud != null)
+        {
+            replicatorHud.Bind(_world, _replicator, replicatorView);
+        }
     }
 
     private void ResolveWolfView()
@@ -144,11 +177,6 @@ public class SandboxController : MonoBehaviour
         if (wolfView != null && !wolfView.gameObject.scene.IsValid())
         {
             wolfView = null;
-        }
-
-        if (creatureView != null && !creatureView.gameObject.scene.IsValid())
-        {
-            creatureView = null;
         }
 
         if (wolfView == null)
@@ -223,18 +251,8 @@ public class SandboxController : MonoBehaviour
 
     private void PlaceFood()
     {
-        if (foodPrefab == null)
-            return;
-
-        var position = _player.Transform.Position
-            + _player.Transform.Forward * foodPlacementDistance;
-        if (_placeFoodAction.TryExecute(_world, _player.Id, position, 20, out var food) && food != null)
-        {
-            food.Transform.Scale = ToCore(foodPrefab.transform.localScale);
-            var instance = Instantiate(foodPrefab);
-            instance.Bind(food);
-            _foodViews.Add(instance);
-        }
+        var position = _player.Transform.Position + _player.Transform.Forward * foodPlacementDistance;
+        _placeFoodAction.TryExecute(_world, _player.Id, position, 20, out _);
     }
 
     private void SyncCreatureTransformsFromUnity()
@@ -391,27 +409,7 @@ public class SandboxController : MonoBehaviour
         ExecuteCreatureMovement(Time.deltaTime);
         SyncCreatureTransformsToUnity();
         SyncEyesFromUnity();
-        DestroyRemovedFoodViews();
-    }
-
-    private void DestroyRemovedFoodViews()
-    {
-        for (int i = _foodViews.Count - 1; i >= 0; i--)
-        {
-            var view = _foodViews[i];
-            if (view == null)
-            {
-                _foodViews.RemoveAt(i);
-                continue;
-            }
-
-            var entity = view.BoundEntity;
-            if (entity == null || !_world.TryGetEntity(entity.Id, out _))
-            {
-                Destroy(view.gameObject);
-                _foodViews.RemoveAt(i);
-            }
-        }
+        _foodViewEventHandler?.Cleanup(_world);
     }
 
     private void RegisterCreatureView(EntityView view)
