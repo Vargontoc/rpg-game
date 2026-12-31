@@ -8,7 +8,7 @@ namespace GameCore.Components
         public int Health { get; private set; }
         public bool IsAlive => Health > 0;
 
-        public HealthComponent(int maxHealth, int health)
+        public HealthComponent(int maxHealth, int health, Guid? id = null) : base(id ?? Guid.NewGuid())
         {
             if(maxHealth <= 0) throw new ArgumentException("MaxHealth must be positive");
             if(health < 0) throw new ArgumentException("Health must be positive");
@@ -18,7 +18,7 @@ namespace GameCore.Components
             Health = health;
         }
 
-        public HealthComponent(int maxHealth): this(maxHealth, maxHealth) { }
+        public HealthComponent(int maxHealth, Guid? id = null) : this(maxHealth, maxHealth, id) { }
 
         public void Heal(int amount) {
             if(amount < 0) throw new ArgumentException("Heal must be positive");

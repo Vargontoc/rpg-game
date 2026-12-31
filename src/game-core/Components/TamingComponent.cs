@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 
 namespace GameCore.Components
 {
@@ -11,6 +13,30 @@ namespace GameCore.Components
         public Guid? TamerId { get; private set; }
 
         public bool IsTamed => TamerId.HasValue;
+
+        public IReadOnlyDictionary<Guid, float> Trust => new ReadOnlyDictionary<Guid, float>(_trust);
+
+        public TamingComponent():base() { }
+        internal TamingComponent(Guid id, Guid? tamerId, IReadOnlyDictionary<Guid, float> trust) : base(id)
+        {
+            if(trust == null)
+                throw new ArgumentNullException(nameof(trust));
+            if(trust.Keys.Any(x => x == Guid.Empty))
+                throw new ArgumentException("Invalid trust key");
+            if(trust.Values.Any(x => x < 0 || x > MAX_TRUST || !float.IsFinite(x)))
+                throw new ArgumentException("Invalid trust value");
+            if(tamerId.HasValue && tamerId.Value == Guid.Empty)
+                throw new ArgumentException("Invalid tamer");
+            if(tamerId.HasValue && !trust.ContainsKey(tamerId.Value))
+                throw new ArgumentException("Tamer not in trust");
+            if(tamerId.HasValue && trust[tamerId.Value] < MAX_TRUST)
+                throw new ArgumentException("Tamer trust too low");
+
+            TamerId = tamerId;
+            _trust = new Dictionary<Guid, float>(trust);
+        }
+
+
 
         public float GetTrust(Guid tamer) => _trust.TryGetValue(tamer, out var val) ? val : 0;
 

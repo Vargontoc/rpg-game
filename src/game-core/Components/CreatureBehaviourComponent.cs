@@ -26,7 +26,8 @@ namespace GameCore.Components
 
         public double EatingElapsedTime { get; private set; }
 
-        public CreatureBehaviourComponent()
+        public CreatureBehaviourComponent(Guid? id = null)
+            : base(id ?? Guid.NewGuid())
         {
             CurrentState = CreatureState.Idle;
             TargetId = null;

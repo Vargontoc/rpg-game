@@ -35,7 +35,8 @@ namespace GameCore.Components
         /// </summary>
         public bool HasDetectedEntities => _detectedEntities.Count > 0;
 
-        public PerceptionComponent(float detectionRadius, float fieldOfView)
+        public PerceptionComponent(float detectionRadius, float fieldOfView, Guid? id = null)
+            : base(id ?? Guid.NewGuid())
         {
             if (detectionRadius <= 0 || !float.IsFinite(detectionRadius))
                 throw new ArgumentException("Detection radius must be positive and finite");

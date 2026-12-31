@@ -8,7 +8,8 @@ namespace GameCore.Components
         public int Quantity { get; private set; }
         public bool IsDepleted { get { return Quantity <= 0; } }
 
-        public ResourceComponent(string type, int qty) {
+        public ResourceComponent(string type, int qty, Guid? id = null) : base(id ?? Guid.NewGuid())
+        {
             if(qty < 0) throw new ArgumentException("Quantity must be non-negative");
             if(string.IsNullOrEmpty(type)) throw new ArgumentException("Type must be non-empty");
             
