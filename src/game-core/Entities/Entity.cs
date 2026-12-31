@@ -11,17 +11,23 @@ namespace GameCore.Entities
     {
         public SpatialTransform Transform { get; } = new SpatialTransform();
         public string Name { get; private set; }
-        public Guid Id { get; } = Guid.NewGuid();
+        public Guid Id { get; }
         public bool Active { get; set; }
         
         protected Dictionary<Type, List<Component>> ComponentMap { get; } = new();
 
-        public Entity(string name, bool active = true, Vector3 position = default)
+        public Entity(Guid id, string name, bool active = true, Vector3 position = default)
         {
+            if(id == Guid.Empty) throw new ArgumentException("Invalid ID", nameof(id));
+            if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Invalid name", nameof(name));
+            
+            Id = id;
             Name = name;
             Active = active;
             Transform.Position = position;
         }
+
+        public Entity(string name, bool active = true, Vector3 position = default) : this(Guid.NewGuid(), name, active, position) {}
 
         public void AddComponent<T>(T component) where T : Component
         {
@@ -79,6 +85,8 @@ namespace GameCore.Entities
                 ComponentMap[component.GetType()] .Remove(component);
             component.Owner = null;
         }
+
+        public IEnumerable<Component> GetAllComponents() => ComponentMap.Values.SelectMany(x => x);
 
         public override bool Equals(object obj) => obj is Entity go && go.Id == Id;
         public override int GetHashCode() => Id.GetHashCode();

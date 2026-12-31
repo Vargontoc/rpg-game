@@ -28,15 +28,23 @@ namespace GameCore.Components
         /// </summary>
         public bool IsStarving => Satiety <= 0;
 
-        public HungerComponent(float maxSatiety, float decayRate)
+        public HungerComponent(float maxSatiety, float decayRate, Guid? id = null)
+            : this(maxSatiety, decayRate, maxSatiety, id)
+        {
+        }
+
+        public HungerComponent(float maxSatiety, float decayRate, float satiety, Guid? id = null)
+            : base(id ?? Guid.NewGuid())
         {
             if(maxSatiety <= 0 || !double.IsFinite(maxSatiety))
                 throw new ArgumentException("MaxSatiety must be positive and finite");
             if(decayRate < 0 || !double.IsFinite(decayRate))
                 throw new ArgumentException("DecayRate must be non-negative and finite");
+            if(satiety < 0 || satiety > maxSatiety || !float.IsFinite(satiety))
+                throw new ArgumentException("Satiety must be between zero and MaxSatiety and finite");
 
             MaxSatiety = maxSatiety;
-            Satiety = maxSatiety;
+            Satiety = satiety;
             DecayRate = decayRate;
         }
 

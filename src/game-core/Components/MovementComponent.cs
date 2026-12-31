@@ -6,7 +6,7 @@ namespace GameCore.Components
     public class MovementComponent : Component
     {
         public float Speed { get; private set; }
-        public MovementComponent(float speed) {
+        public MovementComponent(float speed, Guid? guid = null): base(guid ?? Guid.NewGuid()) {
             if(!float.IsFinite(speed) || speed < 0) throw new ArgumentException("Speed must be positive");
 
             Speed = speed;

@@ -9,7 +9,8 @@ namespace GameCore.Components.Replicator
         public Guid? Target { get; private set; }
         public double StateElapsedTime { get; private set; }
         public Guid? OfferedFoodId { get; private set; }
-        public ReplicatorBehaviourComponent()
+        public ReplicatorBehaviourComponent(Guid? id = null)
+            : base(id ?? Guid.NewGuid())
         {
             CurrentState = ReplicatorState.Observing;
             Target = null;
